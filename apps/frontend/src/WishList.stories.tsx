@@ -109,6 +109,15 @@ function WishListPreview({ empty = false }: { empty?: boolean }) {
             ひより<span className="brand-dot">.</span>
           </span>
         </div>
+        <button
+          className="wish-add-shortcut"
+          type="button"
+          aria-label={`「${selected.label}」の入力欄を開く`}
+          aria-controls={`${uid}-input`}
+          onClick={() => input.current?.focus()}
+        >
+          <Plus size={22} aria-hidden="true" />
+        </button>
       </header>
       <main className="wish-main">
         <div className="wish-content">

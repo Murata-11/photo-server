@@ -39,6 +39,23 @@
   border-bottom: 1px solid var(--wish-line);
 }
 
+.wish-preview .wish-add-shortcut {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--wish-line);
+  background: var(--wish-surface);
+  color: var(--wish-text);
+}
+
+.wish-preview .wish-add-shortcut:hover {
+  background: var(--wish-hover);
+}
+
 .wish-preview .brand-dot {
   color: var(--wish-accent);
 }
