@@ -28,6 +28,13 @@ for (const width of [320, 1440]) {
     const note = dialog.getByRole('textbox', { name: 'メモを追加' });
     const history = dialog.getByRole('region', { name: 'これまでのメモ' });
     const save = dialog.getByRole('button', { name: '保存' });
+    await expect(
+      dialog.getByRole('heading', { name: '項目のメモ' }),
+    ).toBeFocused();
+    await expect(name).not.toBeFocused();
+    await expect(note).not.toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(name).toBeFocused();
     await expect(name).toHaveValue(original);
     await expect(
       history.getByText('土日は混みそう。開館時間を確認する。'),

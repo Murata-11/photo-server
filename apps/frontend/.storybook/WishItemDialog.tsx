@@ -30,6 +30,7 @@ export function WishItemDialog({
   const key = useId();
   const [name, setName] = useState(title);
   const [memo, setMemo] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
   const history = useRef<HTMLDivElement>(null);
   const trimmedName = name.trim();
   const trimmedMemo = memo.trim();
@@ -47,12 +48,18 @@ export function WishItemDialog({
       <DialogContent
         className="wish-preview wish-action-dialog"
         data-appearance={appearance}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          heading.current?.focus({ preventScroll: true });
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           restoreFocus();
         }}
       >
-        <DialogTitle className="wish-action-title">項目のメモ</DialogTitle>
+        <DialogTitle ref={heading} tabIndex={-1} className="wish-action-title">
+          項目のメモ
+        </DialogTitle>
         <DialogDescription className="wish-action-description">
           項目名の変更とメモの追加ができます。
         </DialogDescription>
