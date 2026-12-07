@@ -146,6 +146,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const Integrated: Story = {
+  name: 'A 採用案：ひよりの中で切り替え',
+  args: { placement: 'navigation' },
+  render: () => <App wishListPreview={<WishListPreview embedded />} />,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'ひよりのトップバーとナビを共通にして、中央の表示だけを切り替えます。スマホは下部、PCは左の「リスト」から開き、「フォト」や「アルバム」に移動できます。追加・完了はプレビュー中のみ保持されます。',
+      },
+    },
+  },
+};
 export const Navigation: Story = {
   name: 'A ナビゲーション',
   args: { placement: 'navigation' },

@@ -42,9 +42,11 @@ const samples: Wish[] = [
 
 export function WishListPreview({
   empty = false,
+  embedded = false,
   onBack,
 }: {
   empty?: boolean;
+  embedded?: boolean;
   onBack?: () => void;
 }) {
   const { resolved } = useAppearance();
@@ -100,39 +102,48 @@ export function WishListPreview({
     setMessage(wish.done ? '未完了に戻しました' : '完了にしました');
   }
 
+  const Content = embedded ? 'div' : 'main';
+
   return (
-    <div className="wish-preview" data-appearance={resolved}>
-      <header className="wish-topbar">
-        {onBack && (
-          <button className="wish-back" type="button" onClick={onBack}>
-            <ArrowLeft size={20} aria-hidden="true" />
-            写真に戻る
+    <div
+      className={
+        embedded ? 'wish-preview wish-preview--embedded' : 'wish-preview'
+      }
+      data-appearance={resolved}
+    >
+      {!embedded && (
+        <header className="wish-topbar">
+          {onBack && (
+            <button className="wish-back" type="button" onClick={onBack}>
+              <ArrowLeft size={20} aria-hidden="true" />
+              写真に戻る
+            </button>
+          )}
+          <div className="brand">
+            <span className="brand-icon" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+            <span>
+              ひより<span className="brand-dot">.</span>
+            </span>
+          </div>
+          <button
+            className="wish-add-shortcut"
+            type="button"
+            aria-label={`「${selected.label}」の入力欄を開く`}
+            aria-controls={`${uid}-input`}
+            onClick={() => input.current?.focus()}
+          >
+            <Plus size={22} aria-hidden="true" />
           </button>
-        )}
-        <div className="brand">
-          <span className="brand-icon" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-          </span>
-          <span>
-            ひより<span className="brand-dot">.</span>
-          </span>
-        </div>
-        <button
-          className="wish-add-shortcut"
-          type="button"
-          aria-label={`「${selected.label}」の入力欄を開く`}
-          aria-controls={`${uid}-input`}
-          onClick={() => input.current?.focus()}
-        >
-          <Plus size={22} aria-hidden="true" />
-        </button>
-      </header>
-      <main className="wish-main">
+        </header>
+      )}
+      <Content className="wish-main">
         <div className="wish-content">
-          <h1 id={`${uid}-title`}>
+          <h1 id={`${uid}-title`} tabIndex={embedded ? -1 : undefined}>
             <ListChecks aria-hidden="true" size={28} />
             やりたいことリスト
           </h1>
@@ -267,7 +278,7 @@ export function WishListPreview({
             {message}
           </p>
         </div>
-      </main>
+      </Content>
     </div>
   );
 }
