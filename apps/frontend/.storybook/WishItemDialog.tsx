@@ -6,40 +6,41 @@ import {
   DialogTitle,
 } from '../src/components/ui/dialog';
 
-export type WishChatMessage = {
+export type WishItemMemo = {
   id: number;
   author: '自分' | '相手';
   text: string;
 };
 
 export function WishItemDialog({
-  mode,
   title,
-  messages,
+  memos,
   appearance,
-  onRename,
-  onSend,
+  onSave,
   onClose,
   restoreFocus,
 }: {
-  mode: 'edit' | 'chat';
   title: string;
-  messages: WishChatMessage[];
+  memos: WishItemMemo[];
   appearance: 'light' | 'dark';
-  onRename: (title: string) => void;
-  onSend: (message: string) => void;
+  onSave: (title: string, memo: string) => void;
   onClose: () => void;
   restoreFocus: () => void;
 }) {
   const key = useId();
-  const editing = mode === 'edit';
-  const [draft, setDraft] = useState(editing ? title : '');
+  const [name, setName] = useState(title);
+  const [memo, setMemo] = useState('');
   const history = useRef<HTMLDivElement>(null);
+  const trimmedName = name.trim();
+  const trimmedMemo = memo.trim();
+  const canSave = Boolean(
+    trimmedName && (trimmedName !== title || trimmedMemo),
+  );
 
   useEffect(() => {
-    const log = history.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [messages]);
+    const list = history.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, []);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -51,26 +52,45 @@ export function WishItemDialog({
           restoreFocus();
         }}
       >
-        <DialogTitle className="wish-action-title">
-          {editing ? '項目を編集' : '項目のチャット'}
-        </DialogTitle>
+        <DialogTitle className="wish-action-title">項目のメモ</DialogTitle>
         <DialogDescription className="wish-action-description">
-          {editing ? '項目名を変更します。' : title}
+          項目名の変更とメモの追加ができます。
         </DialogDescription>
 
-        {!editing && (
+        <form
+          className="wish-action-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (canSave) onSave(trimmedName, trimmedMemo);
+          }}
+        >
+          <label htmlFor={`${key}-name`}>項目名</label>
+          <input
+            id={`${key}-name`}
+            maxLength={120}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && event.nativeEvent.isComposing)
+                event.preventDefault();
+            }}
+          />
+          <h3 id={`${key}-history`} className="wish-memo-heading">
+            これまでのメモ
+          </h3>
           <div
             ref={history}
-            className="wish-chat-history"
-            role="log"
-            aria-label="この項目の会話"
+            className="wish-memo-history"
+            role="region"
+            aria-labelledby={`${key}-history`}
+            tabIndex={0}
           >
-            {messages.length === 0 ? (
-              <p className="wish-chat-empty">まだメッセージがありません。</p>
+            {memos.length === 0 ? (
+              <p className="wish-memo-empty">まだメモがありません。</p>
             ) : (
               <ol>
-                {messages.map((entry) => (
-                  <li key={entry.id} data-mine={entry.author === '自分'}>
+                {memos.map((entry) => (
+                  <li key={entry.id}>
                     <span>{entry.author}</span>
                     <p>{entry.text}</p>
                   </li>
@@ -78,62 +98,28 @@ export function WishItemDialog({
               </ol>
             )}
           </div>
-        )}
 
-        <form
-          className="wish-action-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const value = draft.trim();
-            if (!value || (editing && value === title)) return;
-            if (editing) onRename(value);
-            else {
-              onSend(value);
-              setDraft('');
-            }
-          }}
-        >
-          <label htmlFor={key}>{editing ? '項目名' : 'メッセージ'}</label>
-          {editing ? (
-            <input
-              id={key}
-              maxLength={120}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && event.nativeEvent.isComposing)
-                  event.preventDefault();
-              }}
-            />
-          ) : (
-            <textarea
-              id={key}
-              rows={2}
-              maxLength={500}
-              placeholder="この項目について話す"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-          )}
+          <label htmlFor={`${key}-memo`}>メモを追加</label>
+          <textarea
+            id={`${key}-memo`}
+            rows={2}
+            maxLength={500}
+            placeholder="日程や気づいたことなど"
+            value={memo}
+            onChange={(event) => setMemo(event.target.value)}
+          />
           <div className="wish-action-footer">
-            {editing && (
-              <button type="button" onClick={onClose}>
-                キャンセル
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={!draft.trim() || (editing && draft.trim() === title)}
-            >
-              {editing ? '保存' : '送信'}
+            <button type="button" onClick={onClose}>
+              キャンセル
+            </button>
+            <button type="submit" disabled={!canSave}>
+              保存
             </button>
           </div>
         </form>
-        {!editing && (
-          <p className="wish-chat-preview-note">
-            プレビューです。メッセージは相手には送られません。
-          </p>
-        )}
+        <p className="wish-memo-preview-note">
+          変更はプレビュー中のみ保持され、相手には共有されません。
+        </p>
       </DialogContent>
     </Dialog>
   );

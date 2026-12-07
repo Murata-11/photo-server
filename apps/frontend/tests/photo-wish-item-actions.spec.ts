@@ -5,7 +5,7 @@ const original = '海辺の水族館へ行く';
 const renamed = '水族館と海辺を散歩する';
 
 for (const width of [320, 1440]) {
-  test(`チャットを項目ごとに分け、名前の編集でも保持する (${width}px)`, async ({
+  test(`項目名とメモを同じ画面から保存できる (${width}px)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 740 });
@@ -13,58 +13,66 @@ for (const width of [320, 1440]) {
     const nav = page.getByRole('navigation', { name: 'メインナビゲーション' });
     const list = nav.getByRole('link', { name: 'リスト', exact: true });
     await list.click();
-    const text = '土曜日の午前中はどう？';
-    const chat = page.getByRole('dialog', { name: '項目のチャット' });
-    const first = page.getByRole('button', {
-      name: `「${original}」のチャット`,
-    });
-    await first.click();
+
+    const first = page.getByRole('button', { name: `「${original}」のメモ` });
+    await expect(first).toHaveText('メモ');
     await expect(
-      chat.getByText('水族館、今度の休みに行ってみない？'),
+      page.getByRole('button', { name: `「${original}」を編集` }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: `「${original}」のチャット` }),
+    ).toHaveCount(0);
+    await first.click();
+    const dialog = page.getByRole('dialog', { name: '項目のメモ' });
+    const name = dialog.getByRole('textbox', { name: '項目名' });
+    const note = dialog.getByRole('textbox', { name: 'メモを追加' });
+    const history = dialog.getByRole('region', { name: 'これまでのメモ' });
+    const save = dialog.getByRole('button', { name: '保存' });
+    await expect(name).toHaveValue(original);
+    await expect(
+      history.getByText('土日は混みそう。開館時間を確認する。'),
     ).toBeVisible();
-    await chat.getByRole('textbox', { name: 'メッセージ' }).fill('   ');
-    await expect(chat.getByRole('button', { name: '送信' })).toBeDisabled();
-    await chat.getByRole('textbox', { name: 'メッセージ' }).fill(text);
-    await chat.getByRole('button', { name: '送信' }).click();
-    await expect(chat.getByRole('log').getByText(text)).toBeVisible();
+    await expect(save).toBeDisabled();
+    await name.fill(' ');
+    await note.fill('キャンセルするメモ');
+    await expect(save).toBeDisabled();
+    await name.fill('キャンセルする名前');
+    await dialog.getByRole('button', { name: 'キャンセル' }).click();
+    await expect(first).toBeFocused();
+
+    await first.click();
+    await expect(name).toHaveValue(original);
+    await expect(note).toHaveValue('');
+    await name.fill(` ${renamed} `);
+    const text = '土曜の午前に行く予定';
+    await note.fill(text);
     expect(
       await page.locator('html').evaluate((html) => html.scrollWidth),
     ).toBe(width);
-    await page.keyboard.press('Escape');
-    await expect(first).toBeFocused();
-
-    await page
-      .getByRole('button', { name: '「駅前の小さな本屋に立ち寄る」のチャット' })
-      .click();
-    await expect(chat.getByText('まだメッセージがありません。')).toBeVisible();
-    await expect(chat.getByText(text)).toHaveCount(0);
-    await chat.getByRole('button', { name: '閉じる', exact: true }).click();
-
-    const edit = page.getByRole('dialog', { name: '項目を編集' });
-    const pencil = page.getByRole('button', { name: `「${original}」を編集` });
-    await pencil.click();
-    const name = edit.getByRole('textbox', { name: '項目名' });
-    const save = edit.getByRole('button', { name: '保存' });
-    await expect(name).toHaveValue(original);
-    await name.fill(' ');
-    await expect(save).toBeDisabled();
-    await name.fill('保存しない変更');
-    await edit.getByRole('button', { name: 'キャンセル' }).click();
-    await expect(pencil).toBeFocused();
-    await pencil.click();
-    await expect(name).toHaveValue(original);
-    await name.fill(` ${renamed} `);
     await save.click();
+    const renamedMemoButton = page.getByRole('button', {
+      name: `「${renamed}」のメモ`,
+    });
+    await expect(renamedMemoButton).toBeFocused();
     await expect(
       page.getByRole('checkbox', { name: renamed }),
     ).not.toBeChecked();
 
+    await page
+      .getByRole('button', { name: '「駅前の小さな本屋に立ち寄る」のメモ' })
+      .click();
+    await expect(history.getByText('まだメモがありません。')).toBeVisible();
+    await expect(history.getByText(text)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
     await nav.getByRole('link', { name: 'フォト', exact: true }).click();
     await list.click();
-    await page
-      .getByRole('button', { name: `「${renamed}」のチャット` })
-      .click();
-    await expect(chat.getByText(text)).toBeVisible();
-    await expect(chat).toHaveAccessibleDescription(renamed);
+    await renamedMemoButton.click();
+    await expect(history.getByText(text)).toBeVisible();
+    await note.fill('午後は近くでランチ');
+    await save.click();
+    await renamedMemoButton.click();
+    await expect(history.getByText('午後は近くでランチ')).toBeVisible();
+    await expect(name).toHaveValue(renamed);
   });
 }

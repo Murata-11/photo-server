@@ -3,8 +3,7 @@ import {
   Check,
   Circle,
   ListChecks,
-  MessageCircle,
-  Pencil,
+  NotebookPen,
   Plus,
 } from 'lucide-react';
 import {
@@ -15,7 +14,7 @@ import {
   useState,
 } from 'react';
 import { useAppearance } from '../src/useAppearance';
-import { WishItemDialog, type WishChatMessage } from './WishItemDialog';
+import { WishItemDialog, type WishItemMemo } from './WishItemDialog';
 import '../src/wish-list-preview.css';
 
 const genres = [
@@ -68,27 +67,23 @@ export function WishListPreview({
     food: '',
   });
   const [message, setMessage] = useState('');
-  const [action, setAction] = useState<{
-    mode: 'edit' | 'chat';
-    id: number;
-  } | null>(null);
-  const [chats, setChats] = useState<
-    Partial<Record<number, WishChatMessage[]>>
-  >(() =>
-    empty
-      ? {}
-      : {
-          1: [
-            {
-              id: 1,
-              author: '相手',
-              text: '水族館、今度の休みに行ってみない？',
-            },
-          ],
-        },
+  const [memoItemId, setMemoItemId] = useState<number | null>(null);
+  const [memos, setMemos] = useState<Partial<Record<number, WishItemMemo[]>>>(
+    () =>
+      empty
+        ? {}
+        : {
+            1: [
+              {
+                id: 1,
+                author: '相手',
+                text: '土日は混みそう。開館時間を確認する。',
+              },
+            ],
+          },
   );
-  const nextMessageId = useRef(2);
-  const actionButton = useRef<HTMLButtonElement | null>(null);
+  const nextMemoId = useRef(2);
+  const memoButton = useRef<HTMLButtonElement | null>(null);
   const nextId = useRef(samples.length + 1);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -97,7 +92,7 @@ export function WishListPreview({
   const selected = genres.find((entry) => entry.id === genre) ?? genres[0];
   const current = items.filter((wish) => wish.genre === genre);
   const title = drafts[genre];
-  const actionWish = action && items.find((item) => item.id === action.id);
+  const memoItem = items.find((item) => item.id === memoItemId);
 
   useLayoutEffect(() => {
     if (focusWish.current === null) return;
@@ -296,30 +291,19 @@ export function WishListPreview({
                               <span>{wish.title}</span>
                             </label>
                             {embedded && (
-                              <div className="wish-item-actions">
-                                <button
-                                  type="button"
-                                  title="編集"
-                                  aria-label={`「${wish.title}」を編集`}
-                                  onClick={(event) => {
-                                    actionButton.current = event.currentTarget;
-                                    setAction({ mode: 'edit', id: wish.id });
-                                  }}
-                                >
-                                  <Pencil size={17} aria-hidden="true" />
-                                </button>
-                                <button
-                                  type="button"
-                                  title="チャット"
-                                  aria-label={`「${wish.title}」のチャット`}
-                                  onClick={(event) => {
-                                    actionButton.current = event.currentTarget;
-                                    setAction({ mode: 'chat', id: wish.id });
-                                  }}
-                                >
-                                  <MessageCircle size={18} aria-hidden="true" />
-                                </button>
-                              </div>
+                              <button
+                                className="wish-item-memo"
+                                type="button"
+                                aria-haspopup="dialog"
+                                aria-label={`「${wish.title}」のメモ`}
+                                onClick={(event) => {
+                                  memoButton.current = event.currentTarget;
+                                  setMemoItemId(wish.id);
+                                }}
+                              >
+                                <NotebookPen size={17} aria-hidden="true" />
+                                メモ
+                              </button>
                             )}
                           </li>
                         ))}
@@ -341,35 +325,36 @@ export function WishListPreview({
           </p>
         </div>
       </Content>
-      {action && actionWish && (
+      {memoItem && (
         <WishItemDialog
-          key={`${action.mode}:${action.id}`}
-          mode={action.mode}
-          title={actionWish.title}
-          messages={chats[action.id] ?? []}
+          key={memoItem.id}
+          title={memoItem.title}
+          memos={memos[memoItem.id] ?? []}
           appearance={resolved}
-          onRename={(title) => {
-            setItems((previous) =>
-              previous.map((item) =>
-                item.id === action.id ? { ...item, title } : item,
-              ),
-            );
-            setAction(null);
-            setMessage(`「${title}」に変更しました`);
+          onSave={(title, memo) => {
+            if (title !== memoItem.title) {
+              setItems((previous) =>
+                previous.map((item) =>
+                  item.id === memoItem.id ? { ...item, title } : item,
+                ),
+              );
+            }
+            if (memo) {
+              const id = nextMemoId.current++;
+              setMemos((previous) => ({
+                ...previous,
+                [memoItem.id]: [
+                  ...(previous[memoItem.id] ?? []),
+                  { id, author: '自分', text: memo },
+                ],
+              }));
+            }
+            setMemoItemId(null);
+            setMessage(`「${title}」を保存しました`);
           }}
-          onSend={(text) => {
-            const id = nextMessageId.current++;
-            setChats((previous) => ({
-              ...previous,
-              [action.id]: [
-                ...(previous[action.id] ?? []),
-                { id, author: '自分', text },
-              ],
-            }));
-          }}
-          onClose={() => setAction(null)}
+          onClose={() => setMemoItemId(null)}
           restoreFocus={() =>
-            actionButton.current?.focus({ preventScroll: true })
+            memoButton.current?.focus({ preventScroll: true })
           }
         />
       )}

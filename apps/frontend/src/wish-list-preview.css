@@ -300,22 +300,21 @@
   padding-inline-end: 4px;
 }
 
-.wish-preview .wish-item-actions {
-  display: flex;
+.wish-preview .wish-item-memo {
+  display: inline-flex;
   flex: none;
   align-items: center;
-}
-
-.wish-preview .wish-item-actions button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 24px;
   color: var(--wish-accent);
+  font-size: 13px;
+  white-space: nowrap;
 }
 
-.wish-preview .wish-item-actions button:hover {
+.wish-preview .wish-item-memo:hover {
   background: var(--wish-hover);
 }
 
@@ -395,10 +394,16 @@
   color: var(--wish-muted);
 }
 
-.wish-action-dialog .wish-chat-history {
-  max-height: min(36dvh, 260px);
-  min-height: 72px;
-  margin-block-end: 14px;
+.wish-action-dialog .wish-memo-heading {
+  margin-block-start: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.wish-action-dialog .wish-memo-history {
+  max-height: min(26dvh, 190px);
+  min-height: 56px;
+  margin-block-end: 6px;
   padding: 10px;
   overflow-y: auto;
   border: 1px solid var(--wish-line);
@@ -406,41 +411,34 @@
   background: var(--wish-bg);
 }
 
-.wish-action-dialog .wish-chat-history ol {
+.wish-action-dialog .wish-memo-history ol {
   display: grid;
   gap: 10px;
 }
 
-.wish-action-dialog .wish-chat-history li {
+.wish-action-dialog .wish-memo-history li {
   display: grid;
-  justify-items: start;
   gap: 3px;
+  padding: 6px 8px;
+  border-inline-start: 2px solid var(--wish-control-line);
 }
 
-.wish-action-dialog .wish-chat-history li[data-mine='true'] {
-  justify-items: end;
-}
-
-.wish-action-dialog .wish-chat-history li p {
-  max-width: 92%;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--wish-hover);
+.wish-action-dialog .wish-memo-history li p {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.wish-action-dialog .wish-chat-history li[data-mine='true'] p {
-  background: var(--wish-selected);
-  color: var(--wish-selected-text);
+.wish-action-dialog .wish-memo-history:focus-visible {
+  outline: 2px solid var(--wish-focus);
+  outline-offset: 2px;
 }
 
 .wish-action-dialog
-  :is(.wish-chat-history li span, .wish-chat-empty, .wish-chat-preview-note) {
+  :is(.wish-memo-history li span, .wish-memo-empty, .wish-memo-preview-note) {
   color: var(--wish-muted);
   font-size: 13px;
 }
 
-.wish-action-dialog .wish-chat-preview-note {
+.wish-action-dialog .wish-memo-preview-note {
   margin-block-start: 8px;
 }
