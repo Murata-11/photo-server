@@ -62,6 +62,8 @@ import {
 } from './components/ui/dialog';
 import { api } from './lib/api';
 import type { components } from './lib/api.generated';
+import { WishListPreview } from './wishes/WishListPreview';
+
 type Photo = components['schemas']['Photo'];
 
 const navigation = [
@@ -76,11 +78,13 @@ export function App({
   initialUploadOpen = false,
   designPreview = true,
   wishListPreview,
+  enableWishList = false,
 }: {
   initialPath?: string;
   initialUploadOpen?: boolean;
   designPreview?: boolean;
   wishListPreview?: ReactNode;
+  enableWishList?: boolean;
 }) {
   return (
     <MemoryRouter initialEntries={[initialPath]}>
@@ -88,6 +92,7 @@ export function App({
         initialUploadOpen={initialUploadOpen}
         designPreview={designPreview}
         wishListPreview={wishListPreview}
+        enableWishList={enableWishList}
       />
     </MemoryRouter>
   );
@@ -115,10 +120,12 @@ function PhotoApp({
   initialUploadOpen,
   designPreview,
   wishListPreview,
+  enableWishList,
 }: {
   initialUploadOpen: boolean;
   designPreview: boolean;
   wishListPreview?: ReactNode;
+  enableWishList: boolean;
 }) {
   const {
     value: appearance,
@@ -154,7 +161,7 @@ function PhotoApp({
     location = useLocation(),
     fileInput = useRef<HTMLInputElement>(null);
   const wishesRegion = useRef<HTMLDivElement>(null);
-  const hasWishList = wishListPreview != null;
+  const hasWishList = wishListPreview != null || enableWishList;
   const showingWishes = hasWishList && location.pathname === wishNavigation.to;
   const availableNavigation = hasWishList
     ? [...navigation, wishNavigation]
@@ -1004,7 +1011,8 @@ function PhotoApp({
       <main className="main-content">
         {hasWishList && (
           <div ref={wishesRegion} hidden={!showingWishes}>
-            {wishListPreview}
+            {wishListPreview ??
+              (showingWishes && <WishListPreview embedded persisted />)}
           </div>
         )}
         <Routes>

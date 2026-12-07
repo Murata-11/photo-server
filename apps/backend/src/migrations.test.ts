@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, afterAll, expect, it } from 'vitest';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { database, migrate } from './store.js';
 const url = process.env.TEST_DATABASE_URL;
@@ -47,7 +47,7 @@ it('initializes a new database and serializes simultaneous migrators', async () 
   expect(
     (await pool.query('SELECT version FROM schema_migrations ORDER BY version'))
       .rows,
-  ).toEqual([{ version: 1 }, { version: 2 }]);
+  ).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }]);
   await migrate(pool);
   expect(
     (
@@ -120,7 +120,7 @@ it('rejects edited migration history and future versions', async () => {
   );
   await expect(migrate(pool)).rejects.toThrow('checksum');
   await pool.query(
-    "INSERT INTO schema_migrations(version,checksum) VALUES(3,'future')",
+    "INSERT INTO schema_migrations(version,checksum) VALUES(4,'future')",
   );
   await expect(migrate(pool)).rejects.toThrow('Unsupported');
 });
@@ -147,4 +147,40 @@ it('keeps the reference schema consistent with migrations', async () => {
   await pool.query(`CREATE SCHEMA ${schema}`);
   await migrate(pool);
   expect((await columns()).rows).toEqual(expected);
+});
+
+it('adds wish tables to an existing version 2 database without changing photos', async () => {
+  await legacy();
+  const second = await readFile(
+    new URL('./migrations/0002-multiple-albums.sql', import.meta.url),
+    'utf8',
+  );
+  await pool.query(second);
+  await pool.query(`CREATE TABLE schema_migrations (
+    version integer PRIMARY KEY, checksum text NOT NULL,
+    applied_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  const first = await readFile(
+    new URL('./migrations/0001-initial.sql', import.meta.url),
+    'utf8',
+  );
+  for (const [index, sql] of [first, second].entries()) {
+    await pool.query(
+      'INSERT INTO schema_migrations(version,checksum) VALUES($1,$2)',
+      [index + 1, createHash('sha256').update(sql).digest('hex')],
+    );
+  }
+  const photos = () =>
+    pool.query('SELECT id,deleted,metadata FROM photos ORDER BY id');
+  const albums = () =>
+    pool.query(
+      'SELECT photo_id,album_name FROM photo_albums ORDER BY photo_id,album_name',
+    );
+  const priorPhotos = (await photos()).rows;
+  const priorAlbums = (await albums()).rows;
+  await migrate(pool);
+  expect((await photos()).rows).toEqual(priorPhotos);
+  expect((await albums()).rows).toEqual(priorAlbums);
+  expect((await pool.query('SELECT id FROM wishes')).rows).toEqual([]);
+  expect((await pool.query('SELECT id FROM wish_memos')).rows).toEqual([]);
 });

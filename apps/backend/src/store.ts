@@ -4,7 +4,11 @@ import { createHash } from 'node:crypto';
 export function database(connectionString: string) {
   return new Pool({ connectionString });
 }
-const versions = ['0001-initial.sql', '0002-multiple-albums.sql'];
+const versions = [
+  '0001-initial.sql',
+  '0002-multiple-albums.sql',
+  '0003-shared-wishes.sql',
+];
 // Never silently adopt an unrelated or partially modified legacy database.
 async function validateLegacy(client: PoolClient) {
   const expected: Record<string, string> = {
@@ -94,7 +98,7 @@ export async function migrate(pool: Pool) {
         if (existing.rows[0]?.count === '0') await client.query(sql);
         await validateLegacy(client);
       } else {
-        await validateLegacy(client);
+        if (version === 2) await validateLegacy(client);
         await client.query(sql);
       }
       await client.query(
