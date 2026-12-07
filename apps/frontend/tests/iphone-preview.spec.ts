@@ -14,6 +14,9 @@ test('Storybookには写真とやりたいことリストのプレビューが�
       'やりたいことリスト--desktop',
       'やりたいことリスト--i-phone-16',
       'やりたいことリスト--empty',
+      '写真からリストへ--navigation',
+      '写真からリストへ--header',
+      '写真からリストへ--account',
     ].sort(),
   );
   await page.setViewportSize({ width: 1440, height: 1200 });
