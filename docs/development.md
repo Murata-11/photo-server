@@ -1,58 +1,84 @@
 # 開発・検証
 
-通常利用の構成・Tailscale設定・デプロイは[README](../README.md)を参照してください。
+ローカル開発では、確認したい対象に合わせて起動方法を選びます。通常利用の導入は[初回セットアップ](setup.md)を参照してください。
+
+| 確認したいこと | 起動方法 | ブラウザーで開く先 |
+| --- | --- | --- |
+| ビルド済み画面と実API、DB移行・保存 | [Node.jsで直接起動](#nodejsで直接起動する開発環境) | `http://127.0.0.1:3000` |
+| 画面を編集しながら実APIを使う | [ViteとNode.jsで起動](#nodejsで直接起動する開発環境) | `http://127.0.0.1:5173` |
+| 架空の写真で表示・操作を確認する | [Storybook](#storybook契約) | `http://127.0.0.1:6006` |
+
+## 前提条件
+
+- リポジトリのルートでNode.js 24とpnpm 10.34.9を使います。
+- 実APIを起動する場合は、ローカルの開発用DBと書き込み可能な写真保存先を用意します。
+- テストの `TEST_DATABASE_URL` には、アプリ用や本番用と分けた破棄可能な専用DBを指定します。バックエンドのテストはテーブルを `TRUNCATE` し、スキーマやトリガー等の作成・削除を行います。
 
 ## Node.jsで直接起動する開発環境
 
-Node.js 24、pnpm 10.34.9を使用します。DBだけ起動する場合もComposeの必須変数を`.env`に設定します。
+前提として、アプリのComposeコンテナが3000番を使用している場合は止めます。Viteを使う場合は5173番も空けます。
 
-```sh
-pnpm install --frozen-lockfile
-docker compose up -d --wait db
-pnpm --filter @photo-server/backend migrate
-pnpm build
-pnpm --filter @photo-server/backend start
-```
+1. リポジトリのルートに `.env` を用意します。新規の場合は `.env.example` をコピーし、既存ファイルがある場合は上書きせずに編集します。DBだけをComposeで起動する場合も、[Composeの必須項目](setup.md#3-写真保存先と設定を準備する)を指定します。`APP_ORIGIN` と `DEV_USER` は下表の開発用設定に従います。
 
-この起動方法では`.env`の`DATABASE_URL`（接続先`127.0.0.1:5432`）と`PHOTO_DATA_DIR`を使います。`PHOTO_DATA_DIR`はバックエンドworkspace基準です。実データには絶対パスを推奨します。Composeのアプリは接続先を`db`、写真保存先を`/data/photos`に固定するため、この2変数を使用しません。同じ3000番ポートを使うアプリコンテナは事前に停止してください。
+   | 項目 | 設定 |
+   | --- | --- |
+   | `DATABASE_URL` | 開発用DBの `127.0.0.1:5432` に接続。ComposeのDBを使う場合はDB名・ユーザー名がともに `photo`。URL内のパスワードはURLエンコードする |
+   | `PHOTO_DATA_DIR` | ローカルの開発用写真ディレクトリ。相対パスは `apps/backend` 基準 |
+   | `ALLOWED_USERS` | 異なる2つの開発用ログイン名をカンマ区切りで指定 |
+   | `DEV_USER` | `ALLOWED_USERS` に含めた開発用ログイン名を1つ指定。ループバックでのみ使う |
+   | `APP_ORIGIN` | ビルド済み画面は `http://127.0.0.1:3000`、Viteは `http://127.0.0.1:5173`。末尾の `/` は付けない |
+   | `PORT` | `3000`。Viteの `/api` はバックエンドの3000番に転送する |
 
-UI開発時は別ターミナルで`pnpm --filter @photo-server/frontend dev`を起動できます。この場合は`APP_ORIGIN=http://127.0.0.1:5173`、`DEV_USER`を設定してバックエンドを再起動します。Viteは`/api`をローカルHonoへ転送します。通常起動でMSWは使用しません。
+2. 依存関係を導入します。Composeを使う場合はDBを起動し、接続先を確認します。
+
+   ```sh
+   pnpm install --frozen-lockfile
+   # Docker ComposeのDBを使う場合
+   docker compose up -d --wait db
+   ```
+
+3. 開発用DBに移行を適用し、アプリをビルドして実APIを起動します。
+
+   ```sh
+   pnpm --filter @photo-server/backend migrate
+   pnpm build
+   pnpm --filter @photo-server/backend start
+   ```
+
+4. ビルド済み画面は3000番を開きます。Viteの場合は別ターミナルで `pnpm --filter @photo-server/frontend dev` を実行し、5173番を開きます。Viteが別のポートを選んだ場合は、5173番を空けて起動し直します。
+
+モードを切り替えたときは `APP_ORIGIN` を設定し直し、バックエンドを再起動します。通常の画面とViteは実APIを使います。Compose版アプリのDB接続先と写真保存先は `db` と `/data/photos` です。
 
 ## 検証
 
-バックエンドテストは必ず破棄可能な専用DBに対して実行します。`TEST_DATABASE_URL`に対してテストがTRUNCATEするため、アプリ用・本番用のDBは指定しないでください。CIでは専用PostgreSQLサービスを使用します。
+前提として、依存関係を導入し、バックエンドのテストに破棄可能な専用DBを用意します。実APIのE2Eにも専用DB・専用写真ディレクトリを用意します。
 
-```sh
-TEST_DATABASE_URL=postgresql://... pnpm dod-check
-pnpm build:review
-pnpm check:review
-pnpm test:ui
-```
+1. 現在のシェルで `TEST_DATABASE_URL` にテスト専用DBの接続URLを設定します。設定後、接続先とDDL権限を確認してから `pnpm dod-check` を実行します。
+2. レビュー資料を確認する場合は `pnpm build:review` と `pnpm check:review` を実行します。
+3. StorybookのPC・iPhone向け操作を確認する場合は `pnpm test:ui` を実行します。
+4. 実APIのE2Eは、専用環境で上記の「ビルド済み画面」の設定と手順に従って起動し、`pnpm --filter @photo-server/frontend test:app` を実行します。
 
-通常のVitestテストはUI操作・生成クライアント・モックの契約・認証・CSRF・画像検証・元バイト一致・永続性を確認します。coverageのしきい値は行/文/関数80%、分岐70%です。`test:ui`はStorybookを起動してPC・iPhone向け操作を確認します。
+Vitestのcoverageしきい値は行・文・関数80%、分岐70%です。実APIのE2EではJPEGフィクスチャを使い、再読込、アルバム、お気に入り、元画像の一致、ゴミ箱・復元、検索欄の非表示を確認します。Playwrightは既定で `/usr/bin/chromium` を使用します。別の実行ファイルは `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` で指定できます。
 
-実APIのE2Eは、専用DBを初期化し、`APP_ORIGIN=http://127.0.0.1:3000`、`DEV_USER`を設定してビルド済みサーバーを起動した後、次を実行します。
-
-```sh
-pnpm --filter @photo-server/frontend test:app
-```
-
-JPEGフィクスチャを追加し、再読込、アルバム、お気に入り、ダウンロード一致、ゴミ箱・復元、検索欄の非表示をPC・393×852で検証します。生成したデータは専用DB・専用写真ディレクトリにのみ保存してください。Playwrightは既定で`/usr/bin/chromium`を使用し、他環境では`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`で指定します。iOS Safari実機・実際のTailscale通信・本番バックアップ復元は別途検証が必要です。
+iOS Safari実機、実際のTailscale通信、本番バックアップ復元は別途検証が必要です。
 
 ## Storybook・契約
 
-```sh
-pnpm storybook
-pnpm storybook:typecheck
-pnpm build-storybook
-pnpm generate:ui-api
-```
+前提として、リポジトリのルートで `pnpm install --frozen-lockfile` を実行します。Storybookの操作にはDBや実APIの起動は不要です。
 
-Storybookは「スマートフォン / iPhone 16 / iPhone 16で操作する」（393×852）と「PC / デスクトップ / PCで操作する」（1440×960）の2項目を掲載します。PCモックはPC幅を維持して画面幅に合わせて縮小するため、スマートフォンからもPCレイアウトを確認できます。どちらも、写真・詳細・アルバム・アップロード・複数選択・お気に入り・ゴミ箱・外観設定をそのまま操作できます。別の画面別・Issue別・過去デザインのStoryはありません。Storybookの写真は架空のフィクスチャで、通常起動にモックを混ぜません。通常アプリと同じ外観設定を使用し、同一オリジンのブラウザ内で選択を保存します。
+1. `pnpm storybook` を実行し、6006番で操作プレビューを開きます。
 
-HTTP契約の正は[api/openapi.yaml](../api/openapi.yaml)。型・クライアント・MSWルートはOpenAPIから固定バージョンで生成し、直接編集しません。再生成後に差分がないことを確認します。[レビュー用Pages](review-pages.md)はStorybookとSwagger UIだけを公開し、バックエンド・写真保存領域・DBは配信しません。
+   | 画面 | Story | 表示サイズ |
+   | --- | --- | --- |
+   | スマートフォン | [iPhone 16で操作する](../apps/frontend/src/IPhone16.stories.tsx) | 393×852 |
+   | PC | [PCで操作する](../apps/frontend/src/Desktop.stories.tsx) | 1440×960 |
 
-製品仕様は[docs/product.md](product.md)、設計は[docs/architecture.md](architecture.md)、DBは[docs/database-design.md](database-design.md)、運用は[docs/operations.md](operations.md)、開発手順は[docs/workflow.md](workflow.md)を参照してください。
+2. 型と静的ビルドを確認する場合は、`pnpm storybook:typecheck`、`pnpm build-storybook` の順で実行します。
+3. [OpenAPI](../api/openapi.yaml)を変更した場合は `pnpm generate:ui-api` で型・クライアント・MSWルートを再生成し、意図した生成差分か確認します。再生成済みの版では再実行しても差分が出ないことを確認します。
+
+PCプレビューはPC幅のまま画面に合わせて縮小します。両プレビューで写真、詳細、アルバム、アップロード、複数選択、お気に入り、ゴミ箱、外観設定を操作できます。写真は架空のフィクスチャです。外観の選択は同一オリジンのブラウザー内に保存します。
+
+[仕様管理](specification-management.md)で仕様の参照先、[レビュー用Pages](review-pages.md)で静的資料の公開範囲を確認できます。設計は[システム設計](architecture.md)と[DB設計](database-design.md)、運用は[運用手順](operations.md)、開発の進め方は[開発フロー](workflow.md)を参照してください。
 
 ## DB移行の検証（Issue #21）
 

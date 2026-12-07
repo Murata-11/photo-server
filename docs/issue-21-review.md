@@ -4,7 +4,7 @@
 
 ## 参照先
 
-- 業務ルールと受け入れ条件：[製品仕様 第10節](product.md#10-issue-21複数アルバム所属仕様レビュー中)
+- 業務ルールと受け入れ条件：[製品仕様 第10節](product.md#10-issue-21複数アルバム所属承認済み仕様)
 - API：`api/openapi.yaml` の `Photo`、`updatePhoto`、`addPhotoAlbum`、`removePhotoAlbum`
 - データ保持・移行・同時操作・互換性・復旧：[ADR 0005](decisions/0005-multiple-albums.md)
 - 画面：`apps/frontend/src/AlbumMembership.stories.tsx`
