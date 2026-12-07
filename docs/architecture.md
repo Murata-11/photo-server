@@ -1,5 +1,17 @@
 # システム設計
 
+| 確認したいこと | 参照先                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 現行構成と認証 | [構成・認証](#構成認証)、[DB設計](database-design.md)                                                                           |
+| アルバム       | [複数所属](#複数アルバムの実装issue-21)、[一括追加](#写真の一括アルバム追加issue-22)、[アルバムの削除](#アルバムの削除issue-51) |
+| 画像処理       | [現行の48MP画像処理](#48mp画像処理issue-2035)、[ADR 0007](decisions/0007-48mp-only.md)                                          |
+| その他の機能   | [一括ゴミ箱移動](#写真の一括ゴミ箱移動issue-26)、[外観設定](#外観設定issue-44)                                                  |
+| 当時の設計判断 | [ADR一覧](decisions/)、[過去のレビュー・検証](history.md)                                                                       |
+
+[ADR 0006](decisions/0006-heic-upload.md)はHEIC対応時の記録です。現在の画像処理は、HEIC受付を撤回した[ADR 0007](decisions/0007-48mp-only.md)を参照してください。
+
+## 構成・認証
+
 初期実装は[ADR 0003](decisions/0003-hono-implementation.md)、WindowsのDocker Desktopへの配置は[ADR 0004](decisions/0004-docker-desktop.md)に従う。
 
 ```text
@@ -15,7 +27,7 @@
 
 UIは既存Appを単独起動・Storybookで共用する。通常起動は実API、StorybookだけMSWを使用する。OpenAPIは`api/openapi.yaml`だけを正とし、型・クライアント・モックルートを生成する。フローとデータ保持は製品仕様、画面状態はStoryを参照。
 
-DBは[DB設計](database-design.md)、起動・検証は[README](../README.md)、運用上の未決事項は[運用手順](operations.md)を参照。Tailscale実端末・本番運用・復元訓練は今回のローカル検証で完了扱いにしない。
+DBは[DB設計](database-design.md)、初回起動は[初回セットアップ](setup.md)、開発・検証は[開発・検証](development.md)、運用上の未決事項は[運用手順](operations.md)を参照。Tailscale実端末・本番運用・復元訓練は今回のローカル検証で完了扱いにしない。
 
 ## 複数アルバムの実装（Issue #21）
 

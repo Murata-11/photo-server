@@ -6,15 +6,15 @@ JPEG・PNG・WebPの静止画像を、1枚50MiB・6,000万画素まで追加で�
 
 ## 目的別の案内
 
-| 目的 | 読む文書 |
-| --- | --- |
-| 初めて使う | [初回セットアップ](docs/setup.md)（Windows / Ubuntu） |
-| 止める・再開する・更新する・接続を調べる | [運用手順](docs/operations.md) |
-| バックアップ・復元・サーバー移行を準備する | [DB変更・サーバー移行の手順](docs/migration-runbook.md) |
-| 開発環境を起動する・テストする | [開発・検証](docs/development.md)、[dod-check](docs/dod-check.md) |
-| 仕様と設計を確認する | [製品仕様](docs/product.md)、[設計](docs/architecture.md)、[DB設計](docs/database-design.md)、[仕様管理](docs/specification-management.md) |
-| 開発時の役割・承認・レビュー方法を確認する | [開発の合意事項](CONTRACT.md)、[開発フロー](docs/workflow.md)、[レビュー用Pages](docs/review-pages.md) |
-| 設計判断や過去の検証結果を調べる | [設計判断の記録](docs/decisions/)、[Issue別レビュー・検証記録](docs/)、[リリース別の運用記録](docs/operations.md#過去の運用記録) |
+| 目的                                       | 読む文書                                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 初めて使う                                 | [初回セットアップ](docs/setup.md)（Windows / Ubuntu）                                                                                      |
+| 止める・再開する・更新する・接続を調べる   | [運用手順](docs/operations.md)                                                                                                             |
+| バックアップ・復元・サーバー移行を準備する | [DB変更・サーバー移行の手順](docs/migration-runbook.md)                                                                                    |
+| 開発環境を起動する・テストする             | [開発・検証](docs/development.md)、[dod-check](docs/dod-check.md)                                                                          |
+| 仕様と設計を確認する                       | [製品仕様](docs/product.md)、[設計](docs/architecture.md)、[DB設計](docs/database-design.md)、[仕様管理](docs/specification-management.md) |
+| 開発時の役割・承認・レビュー方法を確認する | [開発の合意事項](CONTRACT.md)、[開発フロー](docs/workflow.md)、[レビュー用Pages](docs/review-pages.md)                                     |
+| 設計判断や過去の検証結果を調べる           | [過去のレビュー・検証記録](docs/history.md)                                                                                                |
 
 ## 1. 構成
 
