@@ -1,4 +1,12 @@
-import { ArrowLeft, Check, Circle, ListChecks, Plus } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  Circle,
+  ListChecks,
+  MessageCircle,
+  Pencil,
+  Plus,
+} from 'lucide-react';
 import {
   type FormEvent,
   useId,
@@ -7,6 +15,7 @@ import {
   useState,
 } from 'react';
 import { useAppearance } from '../src/useAppearance';
+import { WishItemDialog, type WishChatMessage } from './WishItemDialog';
 import '../src/wish-list-preview.css';
 
 const genres = [
@@ -59,6 +68,27 @@ export function WishListPreview({
     food: '',
   });
   const [message, setMessage] = useState('');
+  const [action, setAction] = useState<{
+    mode: 'edit' | 'chat';
+    id: number;
+  } | null>(null);
+  const [chats, setChats] = useState<
+    Partial<Record<number, WishChatMessage[]>>
+  >(() =>
+    empty
+      ? {}
+      : {
+          1: [
+            {
+              id: 1,
+              author: '相手',
+              text: '水族館、今度の休みに行ってみない？',
+            },
+          ],
+        },
+  );
+  const nextMessageId = useRef(2);
+  const actionButton = useRef<HTMLButtonElement | null>(null);
   const nextId = useRef(samples.length + 1);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -67,6 +97,7 @@ export function WishListPreview({
   const selected = genres.find((entry) => entry.id === genre) ?? genres[0];
   const current = items.filter((wish) => wish.genre === genre);
   const title = drafts[genre];
+  const actionWish = action && items.find((item) => item.id === action.id);
 
   useLayoutEffect(() => {
     if (focusWish.current === null) return;
@@ -241,7 +272,12 @@ export function WishListPreview({
                     {group.length ? (
                       <ul>
                         {group.map((wish) => (
-                          <li key={wish.id}>
+                          <li
+                            key={wish.id}
+                            className={
+                              embedded ? 'wish-item-with-actions' : undefined
+                            }
+                          >
                             <label className="wish-row">
                               <input
                                 className="wish-visually-hidden"
@@ -259,6 +295,32 @@ export function WishListPreview({
                               </span>
                               <span>{wish.title}</span>
                             </label>
+                            {embedded && (
+                              <div className="wish-item-actions">
+                                <button
+                                  type="button"
+                                  title="編集"
+                                  aria-label={`「${wish.title}」を編集`}
+                                  onClick={(event) => {
+                                    actionButton.current = event.currentTarget;
+                                    setAction({ mode: 'edit', id: wish.id });
+                                  }}
+                                >
+                                  <Pencil size={17} aria-hidden="true" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="チャット"
+                                  aria-label={`「${wish.title}」のチャット`}
+                                  onClick={(event) => {
+                                    actionButton.current = event.currentTarget;
+                                    setAction({ mode: 'chat', id: wish.id });
+                                  }}
+                                >
+                                  <MessageCircle size={18} aria-hidden="true" />
+                                </button>
+                              </div>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -279,6 +341,38 @@ export function WishListPreview({
           </p>
         </div>
       </Content>
+      {action && actionWish && (
+        <WishItemDialog
+          key={`${action.mode}:${action.id}`}
+          mode={action.mode}
+          title={actionWish.title}
+          messages={chats[action.id] ?? []}
+          appearance={resolved}
+          onRename={(title) => {
+            setItems((previous) =>
+              previous.map((item) =>
+                item.id === action.id ? { ...item, title } : item,
+              ),
+            );
+            setAction(null);
+            setMessage(`「${title}」に変更しました`);
+          }}
+          onSend={(text) => {
+            const id = nextMessageId.current++;
+            setChats((previous) => ({
+              ...previous,
+              [action.id]: [
+                ...(previous[action.id] ?? []),
+                { id, author: '自分', text },
+              ],
+            }));
+          }}
+          onClose={() => setAction(null)}
+          restoreFocus={() =>
+            actionButton.current?.focus({ preventScroll: true })
+          }
+        />
+      )}
     </div>
   );
 }
