@@ -161,10 +161,96 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/wishes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * リストの項目を追加順で取得する
+     * @description 既存の許可済み利用者2人が同じ一覧を使う。一般公開はしない。
+     */
+    get: operations['listWishes'];
+    put?: never;
+    /** 指定ジャンルに未完了の項目を追加する */
+    post: operations['createWish'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/wishes/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * 完了状態または項目名を変更し、必要なら同時にメモを追記する
+     * @description 指定されない項目名や完了状態は維持する。変更と追記はすべて成功するか、すべて反映しない。 メモ追加を含む更新は自動再送しない。書き手は認証済みの利用者から決定する。
+     */
+    patch: operations['updateWish'];
+    trace?: never;
+  };
+  '/api/wishes/{id}/memos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** 一つの項目のメモを追加順で取得する */
+    get: operations['listWishMemos'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @enum {string} */
+    WishGenre: 'places' | 'activities' | 'food';
+    /** @description 前後の空白を除いた項目名。空白のみは不可。 */
+    WishTitle: string;
+    Wish: {
+      /** Format: uuid */
+      id: string;
+      genre: components['schemas']['WishGenre'];
+      title: components['schemas']['WishTitle'];
+      done: boolean;
+    };
+    WishMemo: {
+      /** Format: uuid */
+      id: string;
+      text: string;
+      /** @description 閲覧者が書いたメモかどうか。認証に使うログイン名は返さない。 */
+      mine: boolean;
+    };
+    WishError: {
+      code: string;
+      message: string;
+      /** Format: uuid */
+      requestId: string;
+    };
     UploadError: {
       /** @description 既存共通エラー応答のHTTPコード。 */
       code?: string;
@@ -199,7 +285,53 @@ export interface components {
       originalUrl: string;
     };
   };
-  responses: never;
+  responses: {
+    /** @description IDまたは入力値が不正 */
+    WishBadInput: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['WishError'];
+      };
+    };
+    /** @description 利用者を識別できない */
+    WishIdentityMissing: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['WishError'];
+      };
+    };
+    /** @description 許可されていない利用者または書き込み元 */
+    WishForbidden: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['WishError'];
+      };
+    };
+    /** @description 対象の項目が見つからない */
+    WishNotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['WishError'];
+      };
+    };
+    /** @description 一覧取得または保存に失敗 */
+    WishServerError: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['WishError'];
+      };
+    };
+  };
   parameters: never;
   requestBodies: never;
   headers: never;
@@ -1224,6 +1356,123 @@ export interface operations {
         };
         content?: never;
       };
+    };
+  };
+  listWishes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 項目一覧。空のときは空配列 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Wish'][];
+        };
+      };
+      401: components['responses']['WishIdentityMissing'];
+      403: components['responses']['WishForbidden'];
+      500: components['responses']['WishServerError'];
+    };
+  };
+  createWish: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          genre: components['schemas']['WishGenre'];
+          title: components['schemas']['WishTitle'];
+        };
+      };
+    };
+    responses: {
+      /** @description 保存された項目 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Wish'];
+        };
+      };
+      400: components['responses']['WishBadInput'];
+      401: components['responses']['WishIdentityMissing'];
+      403: components['responses']['WishForbidden'];
+      500: components['responses']['WishServerError'];
+    };
+  };
+  updateWish: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          title?: components['schemas']['WishTitle'];
+          done?: boolean;
+          /** @description 前後の空白を除いた本文。空白のみは不可。 */
+          memo?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 保存後の項目 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Wish'];
+        };
+      };
+      400: components['responses']['WishBadInput'];
+      401: components['responses']['WishIdentityMissing'];
+      403: components['responses']['WishForbidden'];
+      404: components['responses']['WishNotFound'];
+      500: components['responses']['WishServerError'];
+    };
+  };
+  listWishMemos: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description メモ履歴。空のときは空配列 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WishMemo'][];
+        };
+      };
+      400: components['responses']['WishBadInput'];
+      401: components['responses']['WishIdentityMissing'];
+      403: components['responses']['WishForbidden'];
+      404: components['responses']['WishNotFound'];
+      500: components['responses']['WishServerError'];
     };
   };
 }

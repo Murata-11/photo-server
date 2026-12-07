@@ -12,6 +12,7 @@ import { AlbumEditor } from './AlbumEditor';
 import { DeleteAlbumDialog } from './DeleteAlbumDialog';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -49,6 +50,7 @@ import {
   Menu,
   Sun,
   AlertCircle,
+  ListChecks,
 } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { Button } from './components/ui/button';
@@ -67,20 +69,25 @@ const navigation = [
   { to: '/favorites', label: 'お気に入り', icon: Heart },
   { to: '/albums', label: 'アルバム', icon: FolderHeart },
 ];
+const wishNavigation = { to: '/wishes', label: 'リスト', icon: ListChecks };
+
 export function App({
   initialPath = '/',
   initialUploadOpen = false,
   designPreview = true,
+  wishListPreview,
 }: {
   initialPath?: string;
   initialUploadOpen?: boolean;
   designPreview?: boolean;
+  wishListPreview?: ReactNode;
 }) {
   return (
     <MemoryRouter initialEntries={[initialPath]}>
       <PhotoApp
         initialUploadOpen={initialUploadOpen}
         designPreview={designPreview}
+        wishListPreview={wishListPreview}
       />
     </MemoryRouter>
   );
@@ -107,9 +114,11 @@ function PhotoDetailRoute({
 function PhotoApp({
   initialUploadOpen,
   designPreview,
+  wishListPreview,
 }: {
   initialUploadOpen: boolean;
   designPreview: boolean;
+  wishListPreview?: ReactNode;
 }) {
   const {
     value: appearance,
@@ -144,6 +153,18 @@ function PhotoApp({
   const navigate = useNavigate(),
     location = useLocation(),
     fileInput = useRef<HTMLInputElement>(null);
+  const wishesRegion = useRef<HTMLDivElement>(null);
+  const hasWishList = wishListPreview != null;
+  const showingWishes = hasWishList && location.pathname === wishNavigation.to;
+  const availableNavigation = hasWishList
+    ? [...navigation, wishNavigation]
+    : navigation;
+
+  useLayoutEffect(() => {
+    if (!showingWishes) return;
+    window.scrollTo(0, 0);
+    wishesRegion.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [showingWishes]);
   const ignoredPhotoClick = useRef<string | null>(null);
   const detailArrows = useRef(false);
   const accountMenu = useRef<HTMLDivElement>(null);
@@ -817,6 +838,9 @@ function PhotoApp({
   return (
     <div
       data-appearance={designPreview ? resolvedAppearance : undefined}
+      data-wish-preview={
+        hasWishList ? (showingWishes ? 'active' : 'enabled') : undefined
+      }
       className={`app-shell${designPreview ? ' mobile-dark' : ''}${designPreview && selectionMode ? ' photo-selection-mode' : ''}${designPreview && location.pathname.startsWith('/photo/') ? ' photo-detail-mode' : ''}`}
     >
       <Toaster position="bottom-center" richColors theme={resolvedAppearance} />
@@ -929,7 +953,7 @@ function PhotoApp({
             写真を追加
           </Button>
           <nav>
-            {navigation.map(({ to, label, icon: Icon }) => (
+            {availableNavigation.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -978,7 +1002,13 @@ function PhotoApp({
         </aside>
       )}
       <main className="main-content">
+        {hasWishList && (
+          <div ref={wishesRegion} hidden={!showingWishes}>
+            {wishListPreview}
+          </div>
+        )}
         <Routes>
+          {hasWishList && <Route path={wishNavigation.to} element={null} />}
           <Route path="/" element={<GalleryRoute render={renderGallery} />} />
           <Route
             path="/favorites"
@@ -1064,8 +1094,8 @@ function PhotoApp({
       {!mobileMenu && !(designPreview && selectionMode) && (
         <nav className="mobile-bottom-nav" aria-label="メインナビゲーション">
           {(designPreview
-            ? navigation.filter(({ to }) => to !== '/favorites')
-            : navigation
+            ? availableNavigation.filter(({ to }) => to !== '/favorites')
+            : availableNavigation
           ).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}

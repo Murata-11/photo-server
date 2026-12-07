@@ -15,4 +15,8 @@ export const handlers = [
   http.get('*/api/me', scenarios.getCurrentUser),
   http.get('*/api/photos/:id/original', scenarios.originalPhoto),
   http.get('*/api/photos/:id/thumbnail', scenarios.thumbnailPhoto),
+  http.get('*/api/wishes', scenarios.listWishes),
+  http.post('*/api/wishes', scenarios.createWish),
+  http.patch('*/api/wishes/:id', scenarios.updateWish),
+  http.get('*/api/wishes/:id/memos', scenarios.listWishMemos),
 ];
