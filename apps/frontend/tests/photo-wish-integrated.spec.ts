@@ -107,3 +107,24 @@ test('リスト表示中も写真アップロードとアルバム作成を開�
     await expect(list).toHaveAttribute('aria-current', 'page');
   }
 });
+
+test('アカウントメニューで外観を変えるとリストにも反映される', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(storyUrl);
+  await page.getByRole('link', { name: 'リスト', exact: true }).click();
+  const shell = page.locator('[data-wish-preview="active"]');
+  const list = page.locator('.wish-preview--embedded');
+  await expect(list).toHaveAttribute('data-appearance', 'dark');
+  const account = page.getByRole('button', { name: 'アカウントメニュー' });
+  await account.click();
+  await page.getByRole('radio', { name: 'ライト', exact: true }).check();
+  await expect(shell).toHaveAttribute('data-appearance', 'light');
+  await expect(list).toHaveAttribute('data-appearance', 'light');
+  await account.click();
+  await expect(
+    page.getByRole('heading', { name: 'やりたいことリスト' }),
+  ).toBeVisible();
+});
