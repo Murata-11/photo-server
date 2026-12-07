@@ -2,13 +2,19 @@ import { test, expect } from '@playwright/test';
 const id = 'スマートフォン-iphone-16--playground';
 const url = `/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`;
 
-test('StorybookにはiPhoneとPCの操作プレビューが掲載される', async ({
+test('Storybookには写真とやりたいことリストのプレビューが掲載される', async ({
   page,
   request,
 }) => {
   const index = await (await request.get('/index.json')).json();
   expect(Object.keys(index.entries).sort()).toEqual(
-    [id, 'pc-デスクトップ--playground'].sort(),
+    [
+      id,
+      'pc-デスクトップ--playground',
+      'やりたいことリスト--desktop',
+      'やりたいことリスト--i-phone-16',
+      'やりたいことリスト--empty',
+    ].sort(),
   );
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.emulateMedia({ colorScheme: 'dark' });
