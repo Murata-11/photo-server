@@ -149,12 +149,36 @@ type Story = StoryObj<typeof meta>;
 export const Navigation: Story = {
   name: 'A ナビゲーション',
   args: { placement: 'navigation' },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'スマホは下部、PCは左側のナビにある「リスト」から開きます。写真やアルバムと並んで見つけやすく、リストの「写真に戻る」で元の写真画面に戻れます。',
+      },
+    },
+  },
 };
 export const Header: Story = {
   name: 'B ヘッダー',
   args: { placement: 'header' },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'ヘッダーの「ひより.」の隣にある「リスト」から開きます。下部ナビの配置を保ったまま入口を見せられ、リストの「写真に戻る」で元の写真画面に戻れます。',
+      },
+    },
+  },
 };
 export const Account: Story = {
   name: 'C アカウントメニュー',
   args: { placement: 'account' },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '右上のアカウントメニューから「やりたいことリスト」を開きます。写真画面に常時表示のボタンが増えず、リストの「写真に戻る」で元の写真画面に戻れます。',
+      },
+    },
+  },
 };
