@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ListChecks } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { WishListPreview } from '../.storybook/WishListPreview';
+import { WishListPreview } from './wishes/WishListPreview';
 import { App } from './App';
 import { seed } from './mocks/data';
 import { resetStore } from './mocks/scenarios';
@@ -158,6 +158,13 @@ export const Integrated: Story = {
       },
     },
   },
+};
+export const MemoSaveFailure: Story = {
+  name: 'メモの保存に失敗',
+  args: { placement: 'navigation' },
+  render: () => (
+    <App wishListPreview={<WishListPreview embedded failMemoSave />} />
+  ),
 };
 export const Navigation: Story = {
   name: 'A ナビゲーション',

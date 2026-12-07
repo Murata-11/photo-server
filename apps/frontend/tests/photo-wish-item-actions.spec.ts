@@ -83,3 +83,24 @@ for (const width of [320, 1440]) {
     await expect(name).toHaveValue(renamed);
   });
 }
+
+test('メモの保存に失敗しても項目名とメモを残す', async ({ page }) => {
+  const failure = encodeURIComponent('写真からリストへ--memo-save-failure');
+  await page.goto(`/iframe.html?id=${failure}&viewMode=story`);
+  await page.getByRole('link', { name: 'リスト', exact: true }).click();
+  const memoButton = page.getByRole('button', {
+    name: '「海辺の水族館へ行く」のメモ',
+  });
+  await memoButton.click();
+  const dialog = page.getByRole('dialog');
+  const title = dialog.getByRole('textbox', { name: '項目名' });
+  const memo = dialog.getByRole('textbox', { name: 'メモを追加' });
+  await title.fill('水族館');
+  await memo.fill('次の土曜日');
+  await dialog.getByRole('button', { name: '保存' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('保存できませんでした');
+  await expect(title).toHaveValue('水族館');
+  await expect(memo).toHaveValue('次の土曜日');
+  await dialog.getByRole('button', { name: 'キャンセル' }).click();
+  await expect(memoButton).toBeFocused();
+});

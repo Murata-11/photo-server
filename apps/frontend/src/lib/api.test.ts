@@ -220,3 +220,42 @@ it('アルバムだけを削除し、写真・ゴミ箱状態・他所属を保�
     expect(response.status).toBe(400);
   }
 });
+
+it('項目名とメモを同じ更新で保存し、別の項目には混ぜない', async () => {
+  absoluteFetch();
+  expect(await api.listWishes()).toEqual([]);
+  const place = await api.createWish({ genre: 'places', title: ' 水族館 ' });
+  const food = await api.createWish({ genre: 'food', title: 'パフェ' });
+  expect(place.title).toBe('水族館');
+  expect(
+    await api.updateWish(place.id, {
+      title: '海辺の水族館',
+      memo: '平日に行く',
+    }),
+  ).toMatchObject({ title: '海辺の水族館', done: false });
+  expect(await api.updateWish(place.id, { done: true })).toMatchObject({
+    title: '海辺の水族館',
+    done: true,
+  });
+  expect(await api.listWishMemos(place.id)).toEqual([
+    expect.objectContaining({ text: '平日に行く', mine: true }),
+  ]);
+  expect(await api.listWishMemos(food.id)).toEqual([]);
+  expect((await api.listWishes()).map((wish) => wish.id)).toEqual([
+    place.id,
+    food.id,
+  ]);
+});
+
+it('不正なメモや存在しない項目のエラーで保存済みデータを変更しない', async () => {
+  absoluteFetch();
+  const item = await api.createWish({ genre: 'activities', title: '陶芸' });
+  await expect(
+    api.updateWish(item.id, { title: '別の名前', memo: ' ' }),
+  ).rejects.toThrow('更新内容が不正');
+  await expect(
+    api.updateWish('00000000-0000-4000-8000-000000000099', { done: true }),
+  ).rejects.toThrow('項目が見つかりません');
+  expect(await api.listWishes()).toEqual([item]);
+  expect(await api.listWishMemos(item.id)).toEqual([]);
+});

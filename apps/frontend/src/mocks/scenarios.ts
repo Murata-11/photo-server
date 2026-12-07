@@ -1,5 +1,13 @@
 import { HttpResponse, delay, type HttpResponseResolver } from 'msw';
 import { seed, type Photo } from './data';
+import { resetWishes } from './wish-scenarios';
+
+export {
+  createWish,
+  listWishMemos,
+  listWishes,
+  updateWish,
+} from './wish-scenarios';
 let photos = structuredClone(seed);
 let albums: string[] = [...new Set(seed.flatMap((p) => p.albums))];
 let mode: 'normal' | 'empty' | 'error' | 'loading' = 'normal';
@@ -7,6 +15,7 @@ export function resetStore(
   next: typeof mode = 'normal',
   initialPhotos: Photo[] = seed,
 ) {
+  resetWishes();
   photos = next === 'empty' ? [] : structuredClone(initialPhotos);
   mode = next;
   membershipMode = 'normal';

@@ -4,7 +4,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from '../src/components/ui/dialog';
+} from '../components/ui/dialog';
 
 export type WishItemMemo = {
   id: number;
@@ -16,6 +16,7 @@ export function WishItemDialog({
   title,
   memos,
   appearance,
+  saveError,
   onSave,
   onClose,
   restoreFocus,
@@ -23,6 +24,7 @@ export function WishItemDialog({
   title: string;
   memos: WishItemMemo[];
   appearance: 'light' | 'dark';
+  saveError?: string;
   onSave: (title: string, memo: string) => void;
   onClose: () => void;
   restoreFocus: () => void;
@@ -115,6 +117,7 @@ export function WishItemDialog({
             value={memo}
             onChange={(event) => setMemo(event.target.value)}
           />
+          {saveError && <p role="alert">{saveError}</p>}
           <div className="wish-action-footer">
             <button type="button" onClick={onClose}>
               キャンセル

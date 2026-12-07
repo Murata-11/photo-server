@@ -21,7 +21,31 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (response.status === 204) return undefined as T;
   return response.json();
 }
+type JsonRequest<K extends keyof operations> = operations[K] extends {
+  requestBody: { content: { 'application/json': infer T } };
+}
+  ? T
+  : never;
+function jsonInit(method: 'POST' | 'PATCH', body: unknown): RequestInit {
+  return {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  };
+}
 export const api = {
+  listWishes: () => request<Response<'listWishes'>>('/api/wishes'),
+  createWish: (body: JsonRequest<'createWish'>) =>
+    request<Response<'createWish'>>('/api/wishes', jsonInit('POST', body)),
+  updateWish: (id: string, body: JsonRequest<'updateWish'>) =>
+    request<Response<'updateWish'>>(
+      '/api/wishes/' + encodeURIComponent(id),
+      jsonInit('PATCH', body),
+    ),
+  listWishMemos: (id: string) =>
+    request<Response<'listWishMemos'>>(
+      '/api/wishes/' + encodeURIComponent(id) + '/memos',
+    ),
   list: () => request<Response<'listPhotos'>>('/api/photos'),
   me: () => request<Response<'getCurrentUser'>>('/api/me'),
   albums: () => request<Response<'listAlbums'>>('/api/albums'),

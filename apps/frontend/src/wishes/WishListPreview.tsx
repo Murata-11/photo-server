@@ -13,9 +13,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useAppearance } from '../src/useAppearance';
+import { useAppearance } from '../useAppearance';
 import { WishItemDialog, type WishItemMemo } from './WishItemDialog';
-import '../src/wish-list-preview.css';
+import '../wish-list-preview.css';
 
 const genres = [
   { id: 'places', label: '行きたいところ', example: '海辺の水族館' },
@@ -51,10 +51,12 @@ const samples: Wish[] = [
 export function WishListPreview({
   empty = false,
   embedded = false,
+  failMemoSave = false,
   onBack,
 }: {
   empty?: boolean;
   embedded?: boolean;
+  failMemoSave?: boolean;
   onBack?: () => void;
 }) {
   const { resolved } = useAppearance();
@@ -68,6 +70,7 @@ export function WishListPreview({
   });
   const [message, setMessage] = useState('');
   const [memoItemId, setMemoItemId] = useState<number | null>(null);
+  const [memoSaveError, setMemoSaveError] = useState<string>();
   const [memos, setMemos] = useState<Partial<Record<number, WishItemMemo[]>>>(
     () =>
       empty
@@ -298,6 +301,7 @@ export function WishListPreview({
                                 aria-label={`「${wish.title}」のメモ`}
                                 onClick={(event) => {
                                   memoButton.current = event.currentTarget;
+                                  setMemoSaveError(undefined);
                                   setMemoItemId(wish.id);
                                 }}
                               >
@@ -331,7 +335,14 @@ export function WishListPreview({
           title={memoItem.title}
           memos={memos[memoItem.id] ?? []}
           appearance={resolved}
+          saveError={memoSaveError}
           onSave={(title, memo) => {
+            if (failMemoSave) {
+              setMemoSaveError(
+                '保存できませんでした。入力内容は残っています。',
+              );
+              return;
+            }
             if (title !== memoItem.title) {
               setItems((previous) =>
                 previous.map((item) =>

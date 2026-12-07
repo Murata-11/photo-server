@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { WishListPreview } from '../.storybook/WishListPreview';
+import { WishListPreview } from './wishes/WishListPreview';
 
 const meta = {
   title: 'やりたいことリスト',
