@@ -509,8 +509,186 @@ paths:
           description: Corrupt image
         '500':
           description: Internal error
+  /api/wishes:
+    get:
+      operationId: listWishes
+      summary: リストの項目を追加順で取得する
+      description: 既存の許可済み利用者2人が同じ一覧を使う。一般公開はしない。
+      responses:
+        '200':
+          description: 項目一覧。空のときは空配列
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Wish'
+        '401':
+          $ref: '#/components/responses/WishIdentityMissing'
+        '403':
+          $ref: '#/components/responses/WishForbidden'
+        '500':
+          $ref: '#/components/responses/WishServerError'
+    post:
+      operationId: createWish
+      summary: 指定ジャンルに未完了の項目を追加する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [genre, title]
+              properties:
+                genre:
+                  $ref: '#/components/schemas/WishGenre'
+                title:
+                  $ref: '#/components/schemas/WishTitle'
+      responses:
+        '200':
+          description: 保存された項目
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wish'
+        '400':
+          $ref: '#/components/responses/WishBadInput'
+        '401':
+          $ref: '#/components/responses/WishIdentityMissing'
+        '403':
+          $ref: '#/components/responses/WishForbidden'
+        '500':
+          $ref: '#/components/responses/WishServerError'
+  /api/wishes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: updateWish
+      summary: 完了状態または項目名を変更し、必要なら同時にメモを追記する
+      description: >-
+        指定されない項目名や完了状態は維持する。変更と追記はすべて成功するか、すべて反映しない。
+        メモ追加を含む更新は自動再送しない。書き手は認証済みの利用者から決定する。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                title:
+                  $ref: '#/components/schemas/WishTitle'
+                done:
+                  type: boolean
+                memo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                  description: 前後の空白を除いた本文。空白のみは不可。
+      responses:
+        '200':
+          description: 保存後の項目
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wish'
+        '400':
+          $ref: '#/components/responses/WishBadInput'
+        '401':
+          $ref: '#/components/responses/WishIdentityMissing'
+        '403':
+          $ref: '#/components/responses/WishForbidden'
+        '404':
+          $ref: '#/components/responses/WishNotFound'
+        '500':
+          $ref: '#/components/responses/WishServerError'
+  /api/wishes/{id}/memos:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: listWishMemos
+      summary: 一つの項目のメモを追加順で取得する
+      responses:
+        '200':
+          description: メモ履歴。空のときは空配列
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WishMemo'
+        '400':
+          $ref: '#/components/responses/WishBadInput'
+        '401':
+          $ref: '#/components/responses/WishIdentityMissing'
+        '403':
+          $ref: '#/components/responses/WishForbidden'
+        '404':
+          $ref: '#/components/responses/WishNotFound'
+        '500':
+          $ref: '#/components/responses/WishServerError'
 components:
   schemas:
+    WishGenre:
+      type: string
+      enum: [places, activities, food]
+    WishTitle:
+      type: string
+      minLength: 1
+      maxLength: 120
+      description: 前後の空白を除いた項目名。空白のみは不可。
+    Wish:
+      type: object
+      additionalProperties: false
+      required: [id, genre, title, done]
+      properties:
+        id:
+          type: string
+          format: uuid
+        genre:
+          $ref: '#/components/schemas/WishGenre'
+        title:
+          $ref: '#/components/schemas/WishTitle'
+        done:
+          type: boolean
+    WishMemo:
+      type: object
+      additionalProperties: false
+      required: [id, text, mine]
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 500
+        mine:
+          type: boolean
+          description: 閲覧者が書いたメモかどうか。認証に使うログイン名は返さない。
+    WishError:
+      type: object
+      additionalProperties: false
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        requestId:
+          type: string
+          format: uuid
     UploadError:
       type: object
       additionalProperties: false
@@ -574,6 +752,37 @@ components:
           format: date-time
         originalUrl:
           type: string
+  responses:
+    WishBadInput:
+      description: IDまたは入力値が不正
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WishError'
+    WishIdentityMissing:
+      description: 利用者を識別できない
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WishError'
+    WishForbidden:
+      description: 許可されていない利用者または書き込み元
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WishError'
+    WishNotFound:
+      description: 対象の項目が見つからない
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WishError'
+    WishServerError:
+      description: 一覧取得または保存に失敗
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WishError'
   securitySchemes:
     tailscaleIdentity:
       type: http
