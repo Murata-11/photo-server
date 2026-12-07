@@ -14,6 +14,8 @@ test('Storybookには写真とやりたいことリストのプレビューが�
       'やりたいことリスト--desktop',
       'やりたいことリスト--i-phone-16',
       'やりたいことリスト--empty',
+      '写真からリストへ--integrated',
+      '写真からリストへ--memo-save-failure',
       '写真からリストへ--navigation',
       '写真からリストへ--header',
       '写真からリストへ--account',
