@@ -7,7 +7,7 @@ import {
 } from '../components/ui/dialog';
 
 export type WishItemMemo = {
-  id: number;
+  id: number | string;
   author: '自分' | '相手';
   text: string;
 };
@@ -17,6 +17,11 @@ export function WishItemDialog({
   memos,
   appearance,
   saveError,
+  loading = false,
+  saving = false,
+  historyError,
+  onRetryHistory,
+  persisted = false,
   onSave,
   onClose,
   restoreFocus,
@@ -25,6 +30,11 @@ export function WishItemDialog({
   memos: WishItemMemo[];
   appearance: 'light' | 'dark';
   saveError?: string;
+  loading?: boolean;
+  saving?: boolean;
+  historyError?: string;
+  onRetryHistory?: () => void;
+  persisted?: boolean;
   onSave: (title: string, memo: string) => void;
   onClose: () => void;
   restoreFocus: () => void;
@@ -37,16 +47,20 @@ export function WishItemDialog({
   const trimmedName = name.trim();
   const trimmedMemo = memo.trim();
   const canSave = Boolean(
-    trimmedName && (trimmedName !== title || trimmedMemo),
+    !loading &&
+    !saving &&
+    !historyError &&
+    trimmedName &&
+    (trimmedName !== title || trimmedMemo),
   );
 
   useEffect(() => {
     const list = history.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, []);
+  }, [memos]);
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent
         className="wish-preview wish-action-dialog"
         data-appearance={appearance}
@@ -77,6 +91,7 @@ export function WishItemDialog({
           <input
             id={`${key}-name`}
             maxLength={120}
+            readOnly={saving}
             value={name}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
@@ -94,7 +109,16 @@ export function WishItemDialog({
             aria-labelledby={`${key}-history`}
             tabIndex={0}
           >
-            {memos.length === 0 ? (
+            {loading ? (
+              <p role="status">メモを読み込み中です。</p>
+            ) : historyError ? (
+              <div>
+                <p role="alert">{historyError}</p>
+                <button type="button" onClick={onRetryHistory}>
+                  再読み込み
+                </button>
+              </div>
+            ) : memos.length === 0 ? (
               <p className="wish-memo-empty">まだメモがありません。</p>
             ) : (
               <ol>
@@ -113,22 +137,38 @@ export function WishItemDialog({
             id={`${key}-memo`}
             rows={2}
             maxLength={500}
+            readOnly={saving}
             placeholder="日程や気づいたことなど"
             value={memo}
             onChange={(event) => setMemo(event.target.value)}
           />
-          {saveError && <p role="alert">{saveError}</p>}
+          {saveError && (
+            <div>
+              <p role="alert">{saveError}</p>
+              {persisted && (
+                <button
+                  type="button"
+                  onClick={onRetryHistory}
+                  disabled={loading || saving}
+                >
+                  保存済みのメモを確認
+                </button>
+              )}
+            </div>
+          )}
           <div className="wish-action-footer">
-            <button type="button" onClick={onClose}>
+            <button type="button" onClick={onClose} disabled={saving}>
               キャンセル
             </button>
             <button type="submit" disabled={!canSave}>
-              保存
+              {saving ? '保存中…' : '保存'}
             </button>
           </div>
         </form>
         <p className="wish-memo-preview-note">
-          変更はプレビュー中のみ保持され、相手には共有されません。
+          {persisted
+            ? '保存すると、ひよりに入れる2人で共有されます。'
+            : '変更はプレビュー中のみ保持され、相手には共有されません。'}
         </p>
       </DialogContent>
     </Dialog>

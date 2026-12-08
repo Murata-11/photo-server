@@ -7,6 +7,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { imageProcessor } from './image-processor.js';
 import { ImageError, imageMessages } from './image-core.js';
+import { wishRoutes } from './wishes.js';
 
 type Row = {
   id: string;
@@ -98,6 +99,7 @@ export function createApp(settings: Settings) {
       status,
     );
   });
+  app.route('/api/wishes', wishRoutes(settings.pool));
   app.get('/api/me', (c) => c.json({ displayName: c.get('user') }));
   app.get('/api/albums', async (c) => {
     const result = await settings.pool.query<{ name: string }>(

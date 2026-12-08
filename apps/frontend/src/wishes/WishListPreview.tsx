@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import {
   type FormEvent,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -15,6 +16,7 @@ import {
 } from 'react';
 import { useAppearance } from '../useAppearance';
 import { WishItemDialog, type WishItemMemo } from './WishItemDialog';
+import { api } from '../lib/api';
 import '../wish-list-preview.css';
 
 const genres = [
@@ -26,7 +28,7 @@ const genres = [
 type Genre = (typeof genres)[number]['id'];
 
 type Wish = {
-  id: number;
+  id: number | string;
   genre: Genre;
   title: string;
   done: boolean;
@@ -52,38 +54,52 @@ export function WishListPreview({
   empty = false,
   embedded = false,
   failMemoSave = false,
+  persisted = false,
   onBack,
 }: {
   empty?: boolean;
   embedded?: boolean;
   failMemoSave?: boolean;
+  persisted?: boolean;
   onBack?: () => void;
 }) {
   const { resolved } = useAppearance();
   const uid = useId();
   const [genre, setGenre] = useState<Genre>('places');
-  const [items, setItems] = useState<Wish[]>(() => (empty ? [] : samples));
+  const [items, setItems] = useState<Wish[]>(() =>
+    empty || persisted ? [] : samples,
+  );
+  const [listLoading, setListLoading] = useState(persisted);
+  const [listError, setListError] = useState<string>();
+  const [writeError, setWriteError] = useState<string>();
+  const [listAttempt, setListAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
+  const [memoLoading, setMemoLoading] = useState(false);
+  const [memoHistoryError, setMemoHistoryError] = useState<string>();
+  const [memoAttempt, setMemoAttempt] = useState(0);
   const [drafts, setDrafts] = useState<Record<Genre, string>>({
     places: '',
     activities: '',
     food: '',
   });
   const [message, setMessage] = useState('');
-  const [memoItemId, setMemoItemId] = useState<number | null>(null);
+  const [memoItemId, setMemoItemId] = useState<number | string | null>(null);
   const [memoSaveError, setMemoSaveError] = useState<string>();
-  const [memos, setMemos] = useState<Partial<Record<number, WishItemMemo[]>>>(
-    () =>
-      empty
-        ? {}
-        : {
-            1: [
-              {
-                id: 1,
-                author: '相手',
-                text: '土日は混みそう。開館時間を確認する。',
-              },
-            ],
-          },
+  const [memos, setMemos] = useState<
+    Partial<Record<number | string, WishItemMemo[]>>
+  >(() =>
+    empty || persisted
+      ? {}
+      : {
+          1: [
+            {
+              id: 1,
+              author: '相手',
+              text: '土日は混みそう。開館時間を確認する。',
+            },
+          ],
+        },
   );
   const nextMemoId = useRef(2);
   const memoButton = useRef<HTMLButtonElement | null>(null);
@@ -91,11 +107,82 @@ export function WishListPreview({
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const tabList = useRef<HTMLDivElement>(null);
-  const focusWish = useRef<number | null>(null);
+  const focusWish = useRef<number | string | null>(null);
   const selected = genres.find((entry) => entry.id === genre) ?? genres[0];
   const current = items.filter((wish) => wish.genre === genre);
   const title = drafts[genre];
   const memoItem = items.find((item) => item.id === memoItemId);
+
+  useEffect(() => {
+    if (!persisted) return;
+    let live = true;
+    void api.listWishes().then(
+      (rows) => {
+        if (!live) return;
+        setItems(rows);
+        setListLoading(false);
+      },
+      () => {
+        if (!live) return;
+        setListError('リストを読み込めませんでした。');
+        setListLoading(false);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [persisted, listAttempt]);
+
+  useEffect(() => {
+    if (!persisted || typeof memoItemId !== 'string') return;
+    let live = true;
+    void api.listWishMemos(memoItemId).then(
+      (rows) => {
+        if (!live) return;
+        const history: WishItemMemo[] = rows.map((row) => ({
+          id: row.id,
+          text: row.text,
+          author: row.mine ? '自分' : '相手',
+        }));
+        setMemos((previous) => ({ ...previous, [memoItemId]: history }));
+        setMemoLoading(false);
+      },
+      () => {
+        if (!live) return;
+        setMemoHistoryError('メモを読み込めませんでした。');
+        setMemoLoading(false);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [persisted, memoItemId, memoAttempt]);
+
+  function retryList() {
+    setListError(undefined);
+    setListLoading(true);
+    setListAttempt((i) => i + 1);
+  }
+
+  async function write(action: () => Promise<void>, onError: () => void) {
+    if (saveLock.current) return;
+    saveLock.current = true;
+    setSaving(true);
+    try {
+      await action();
+    } catch {
+      onError();
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
+  }
+
+  function replaceWish(wish: Wish) {
+    setItems((previous) =>
+      previous.map((item) => (item.id === wish.id ? wish : item)),
+    );
+  }
 
   useLayoutEffect(() => {
     if (focusWish.current === null) return;
@@ -108,12 +195,29 @@ export function WishListPreview({
   function selectGenre(value: Genre) {
     setGenre(value);
     setMessage('');
+    setWriteError(undefined);
   }
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = title.trim();
-    if (!trimmed) return;
+    if (!trimmed || listLoading || listError) return;
+    if (persisted) {
+      setWriteError(undefined);
+      void write(
+        async () => {
+          const item = await api.createWish({ genre, title: trimmed });
+          setItems((previous) => [...previous, item]);
+          setDrafts((previous) => ({
+            ...previous,
+            [genre]: previous[genre] === title ? '' : previous[genre],
+          }));
+          setMessage(`「${trimmed}」を追加しました`);
+        },
+        () => setWriteError('追加できませんでした。入力内容は残っています。'),
+      );
+      return;
+    }
     const wish = { id: nextId.current++, genre, title: trimmed, done: false };
     setItems((previous) => [...previous, wish]);
     setDrafts((previous) => ({ ...previous, [genre]: '' }));
@@ -122,6 +226,23 @@ export function WishListPreview({
   }
 
   function toggle(wish: Wish) {
+    if (persisted && typeof wish.id === 'string') {
+      const id = wish.id;
+      setWriteError(undefined);
+      void write(
+        async () => {
+          const changed = await api.updateWish(id, { done: !wish.done });
+          focusWish.current =
+            document.activeElement?.getAttribute('data-wish-id') === id
+              ? id
+              : null;
+          replaceWish(changed);
+          setMessage(changed.done ? '完了にしました' : '未完了に戻しました');
+        },
+        () => setWriteError('完了状態を保存できませんでした。'),
+      );
+      return;
+    }
     focusWish.current = wish.id;
     setItems((previous) =>
       previous.map((item) =>
@@ -242,13 +363,28 @@ export function WishListPreview({
                     }
                   }}
                 />
-                <button type="submit" disabled={!title.trim()}>
+                <button
+                  type="submit"
+                  disabled={
+                    !title.trim() || saving || listLoading || Boolean(listError)
+                  }
+                >
                   <Plus size={18} aria-hidden="true" />
                   追加
                 </button>
               </div>
             </form>
-            {current.length === 0 ? (
+            {writeError && <p role="alert">{writeError}</p>}
+            {listLoading ? (
+              <p role="status">リストを読み込み中です。</p>
+            ) : listError ? (
+              <div>
+                <p role="alert">{listError}</p>
+                <button type="button" className="wish-back" onClick={retryList}>
+                  再読み込み
+                </button>
+              </div>
+            ) : current.length === 0 ? (
               <div className="wish-empty">
                 <ListChecks aria-hidden="true" size={28} />
                 <h2>まだ項目がありません</h2>
@@ -282,6 +418,7 @@ export function WishListPreview({
                                 type="checkbox"
                                 data-wish-id={wish.id}
                                 checked={wish.done}
+                                aria-disabled={saving}
                                 onChange={() => toggle(wish)}
                               />
                               <span className="wish-check" aria-hidden="true">
@@ -298,10 +435,13 @@ export function WishListPreview({
                                 className="wish-item-memo"
                                 type="button"
                                 aria-haspopup="dialog"
+                                disabled={saving}
                                 aria-label={`「${wish.title}」のメモ`}
                                 onClick={(event) => {
                                   memoButton.current = event.currentTarget;
                                   setMemoSaveError(undefined);
+                                  setMemoHistoryError(undefined);
+                                  setMemoLoading(persisted);
                                   setMemoItemId(wish.id);
                                 }}
                               >
@@ -336,7 +476,36 @@ export function WishListPreview({
           memos={memos[memoItem.id] ?? []}
           appearance={resolved}
           saveError={memoSaveError}
+          persisted={persisted}
+          loading={memoLoading}
+          saving={saving}
+          historyError={memoHistoryError}
+          onRetryHistory={() => {
+            setMemoHistoryError(undefined);
+            setMemoLoading(true);
+            setMemoAttempt((i) => i + 1);
+          }}
           onSave={(title, memo) => {
+            if (persisted && typeof memoItem.id === 'string') {
+              const id = memoItem.id;
+              setMemoSaveError(undefined);
+              void write(
+                async () => {
+                  const changed = await api.updateWish(id, {
+                    ...(title !== memoItem.title ? { title } : {}),
+                    ...(memo ? { memo } : {}),
+                  });
+                  replaceWish(changed);
+                  setMemoItemId(null);
+                  setMessage(`「${changed.title}」を保存しました`);
+                },
+                () =>
+                  setMemoSaveError(
+                    '保存を確認できませんでした。入力内容は残っています。再送前に保存済みのメモを確認してください。',
+                  ),
+              );
+              return;
+            }
             if (failMemoSave) {
               setMemoSaveError(
                 '保存できませんでした。入力内容は残っています。',
@@ -356,7 +525,7 @@ export function WishListPreview({
                 ...previous,
                 [memoItem.id]: [
                   ...(previous[memoItem.id] ?? []),
-                  { id, author: '自分', text: memo },
+                  { id, author: '自分' as const, text: memo },
                 ],
               }));
             }

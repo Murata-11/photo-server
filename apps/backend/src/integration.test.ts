@@ -1383,3 +1383,154 @@ describe('album deletion contract (Issue #51)', () => {
     }
   });
 });
+
+describe('shared wishes', () => {
+  const path = '/api/wishes';
+  function writeWish(
+    url: string,
+    method: 'POST' | 'PATCH',
+    data: object,
+    user = users[0],
+  ) {
+    return request(url, method, JSON.stringify(data), user, {
+      'Content-Type': 'application/json',
+    });
+  }
+  async function addWish(title: string, genre = 'places') {
+    const response = await writeWish(path, 'POST', { genre, title });
+    expect(response.status).toBe(200);
+    return response.json() as Promise<{
+      id: string;
+      title: string;
+      done: boolean;
+      genre: string;
+    }>;
+  }
+  beforeEach(async () => {
+    await pool.query('TRUNCATE wish_memos,wishes');
+  });
+
+  it('loads the same saved list for both authorized users and identifies their own memos', async () => {
+    const item = await addWish(' 水族館 ');
+    const food = await addWish('カヌレ', 'food');
+    const url = path + '/' + item.id;
+    expect(item.title).toBe('水族館');
+    expect(
+      (
+        await writeWish(url, 'PATCH', {
+          title: '海辺の水族館',
+          memo: '平日に行く',
+        })
+      ).status,
+    ).toBe(200);
+    const concurrent = await Promise.all([
+      writeWish(url, 'PATCH', { done: true }, users[0]),
+      writeWish(url, 'PATCH', { memo: '午後に行く' }, users[1]),
+    ]);
+    expect(concurrent.map((r) => r.status)).toEqual([200, 200]);
+    // Recreate the application to confirm data is not held by an app instance.
+    app = createApp({ pool, dataDir, origin, users });
+    expect(
+      await (await request(path, 'GET', undefined, users[1])).json(),
+    ).toEqual([{ ...item, title: '海辺の水族館', done: true }, food]);
+    const history = (await (
+      await request(url + '/memos', 'GET', undefined, users[1])
+    ).json()) as { text: string; mine: boolean; id: string }[];
+    expect(history).toMatchObject([
+      { text: '平日に行く', mine: false },
+      { text: '午後に行く', mine: true },
+    ]);
+    expect(history[0]).toEqual({
+      id: expect.any(String),
+      text: '平日に行く',
+      mine: false,
+    });
+    expect(
+      await (await request(path + '/' + food.id + '/memos')).json(),
+    ).toEqual([]);
+    expect(
+      await (await writeWish(url, 'PATCH', { done: false }, users[1])).json(),
+    ).toMatchObject({ done: false });
+  });
+
+  it('rejects unapproved identities, wrong request origin, and malformed requests', async () => {
+    const item = await addWish('陶芸', 'activities');
+    const url = path + '/' + item.id;
+    for (const resource of [path, url + '/memos']) {
+      expect((await request(resource, 'GET', undefined, null)).status).toBe(
+        401,
+      );
+      expect(
+        (await request(resource, 'GET', undefined, 'outsider@example.test'))
+          .status,
+      ).toBe(403);
+    }
+    expect(
+      (
+        await request(url, 'PATCH', '{"done":true}', users[0], {
+          Origin: 'https://other.example.test',
+        })
+      ).status,
+    ).toBe(403);
+    expect((await request(url, 'PATCH', '{')).status).toBe(400);
+    expect(
+      (await writeWish(path, 'POST', { genre: 'invalid', title: 'a' })).status,
+    ).toBe(400);
+    expect(
+      (await writeWish(path, 'POST', { genre: 'places', title: '     ' }))
+        .status,
+    ).toBe(400);
+    expect((await writeWish(url, 'PATCH', {})).status).toBe(400);
+    expect((await writeWish(url, 'PATCH', { done: 'false' })).status).toBe(400);
+    expect(
+      (
+        await writeWish(url, 'PATCH', {
+          memo: 'あ'.repeat(501),
+          title: '変更不可',
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await writeWish(url, 'PATCH', { memo: 'a', author: 'injected' })).status,
+    ).toBe(400);
+    expect(
+      (await writeWish(path + '/not-uuid', 'PATCH', { done: true })).status,
+    ).toBe(400);
+    expect(
+      (
+        await writeWish(
+          path + '/00000000-0000-4000-8000-000000000099',
+          'PATCH',
+          { done: true },
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (await request(path + '/00000000-0000-4000-8000-000000000099/memos'))
+        .status,
+    ).toBe(404);
+    expect(await (await request(path)).json()).toEqual([item]);
+  });
+
+  it('rolls back a rename if the memo cannot be saved', async () => {
+    const item = await addWish('公園');
+    const url = path + '/' + item.id;
+    await pool.query(
+      "ALTER TABLE wish_memos ADD CONSTRAINT test_wish_memo_reject CHECK (text <> 'test-only rejection')",
+    );
+    try {
+      const response = await writeWish(url, 'PATCH', {
+        title: '動物園',
+        memo: 'test-only rejection',
+      });
+      expect(response.status).toBe(500);
+      expect(await response.text()).not.toContain('test_wish_memo_reject');
+      expect(await (await request(path)).json()).toEqual([item]);
+      expect(await (await request(url + '/memos')).json()).toEqual([]);
+    } finally {
+      await pool.query(
+        'ALTER TABLE wish_memos DROP CONSTRAINT test_wish_memo_reject',
+      );
+    }
+  });
+});

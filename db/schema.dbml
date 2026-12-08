@@ -35,3 +35,22 @@ Table schema_migrations {
   checksum text [not null]
   applied_at timestamptz [not null, default: `now()`]
 }
+
+Table wishes {
+  id uuid [pk, not null]
+  position bigint [unique, not null, increment]
+  genre text [not null, note: 'places、activities、foodのいずれか。']
+  title text [not null, note: '1〜120文字。']
+  done boolean [not null, default: false]
+}
+Table wish_memos {
+  id uuid [pk, not null]
+  position bigint [not null, increment]
+  wish_id uuid [not null]
+  author text [not null, note: '認証済みの書き手。APIには公開しない。']
+  text text [not null, note: '1〜500文字。']
+  indexes {
+    (wish_id, position) [name: 'wish_memos_order']
+  }
+}
+Ref: wish_memos.wish_id > wishes.id [delete: restrict]
