@@ -79,12 +79,14 @@ export function App({
   designPreview = true,
   wishListPreview,
   enableWishList = false,
+  previewScopedPhotoViewer = false,
 }: {
   initialPath?: string;
   initialUploadOpen?: boolean;
   designPreview?: boolean;
   wishListPreview?: ReactNode;
   enableWishList?: boolean;
+  previewScopedPhotoViewer?: boolean;
 }) {
   return (
     <MemoryRouter initialEntries={[initialPath]}>
@@ -93,6 +95,7 @@ export function App({
         designPreview={designPreview}
         wishListPreview={wishListPreview}
         enableWishList={enableWishList}
+        previewScopedPhotoViewer={previewScopedPhotoViewer}
       />
     </MemoryRouter>
   );
@@ -121,11 +124,13 @@ function PhotoApp({
   designPreview,
   wishListPreview,
   enableWishList,
+  previewScopedPhotoViewer,
 }: {
   initialUploadOpen: boolean;
   designPreview: boolean;
   wishListPreview?: ReactNode;
   enableWishList: boolean;
+  previewScopedPhotoViewer: boolean;
 }) {
   const {
     value: appearance,
@@ -219,15 +224,33 @@ function PhotoApp({
         ? '/trash'
         : '/';
   }
-  function openPhoto(id: string | undefined) {
+  function viewerPhotos(photo: Photo | undefined) {
+    const comparable = photos.filter(
+      (value) => value.deleted === photo?.deleted,
+    );
+    const ids = (location.state as { viewerIds?: string[] } | null)?.viewerIds;
+    if (!previewScopedPhotoViewer || !photo || !ids?.includes(photo.id))
+      return comparable;
+    const byId = new Map(comparable.map((value) => [value.id, value]));
+    return ids.flatMap((id) => {
+      const value = byId.get(id);
+      return value ? [value] : [];
+    });
+  }
+  function openPhoto(id: string | undefined, list?: readonly Photo[]) {
     if (!id) return;
     const inViewer = location.pathname.startsWith('/photo/');
     if (location.pathname === '/') photoListScrollTop.current = window.scrollY;
     const origin = inViewer
       ? photoOrigin(photos.find((photo) => photo.id === id)?.deleted)
       : location.pathname;
+    const viewerIds = previewScopedPhotoViewer
+      ? inViewer
+        ? (location.state as { viewerIds?: string[] } | null)?.viewerIds
+        : list?.map((value) => value.id)
+      : undefined;
     navigate('/photo/' + id, {
-      state: { photoOrigin: origin },
+      state: { photoOrigin: origin, viewerIds },
       replace: inViewer,
     });
   }
@@ -361,6 +384,15 @@ function PhotoApp({
     const dates = [...new Set(visible.map((p) => p.date))].sort().reverse();
     const continuousPhotos = designPreview;
     const minimalPhotos = continuousPhotos && !album && !isTrash && !isFavorite;
+    const displayed = continuousPhotos
+      ? [...visible].sort(
+          (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+        )
+      : dates.flatMap((date) => visible.filter((photo) => photo.date === date));
+    const scoped =
+      previewScopedPhotoViewer && (isFavorite || album !== undefined)
+        ? displayed
+        : undefined;
     const renderPhoto = (photo: Photo) =>
       designPreview ? (
         <SelectablePhotoTile
@@ -389,7 +421,7 @@ function PhotoApp({
               ignoredPhotoClick.current = null;
               return;
             }
-            openPhoto(photo.id);
+            openPhoto(photo.id, scoped);
           }}
         />
       ) : (
@@ -400,7 +432,7 @@ function PhotoApp({
         >
           <button
             className="photo-open"
-            onClick={() => openPhoto(photo.id)}
+            onClick={() => openPhoto(photo.id, scoped)}
             aria-label={`${photo.name}を開く`}
           >
             <img loading="lazy" src={photo.src} alt={photo.name} />
@@ -607,9 +639,7 @@ function PhotoApp({
           </div>
         ) : continuousPhotos ? (
           <ContinuousPhotoGrid prioritizeThumbnails={minimalPhotos}>
-            {[...visible]
-              .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-              .map(renderPhoto)}
+            {displayed.map(renderPhoto)}
           </ContinuousPhotoGrid>
         ) : (
           dates.map((date) => (
@@ -646,7 +676,7 @@ function PhotoApp({
     if (albumEditorOpen || event.defaultPrevented) return;
     const id = location.pathname.slice('/photo/'.length);
     const photo = photos.find((value) => value.id === id);
-    const siblings = photos.filter((value) => value.deleted === photo?.deleted);
+    const siblings = viewerPhotos(photo);
     const index = siblings.findIndex((value) => value.id === id);
     if (event.key === 'Escape') navigate(photoOrigin(photo?.deleted));
     if (event.key === 'ArrowRight') openPhoto(siblings[index + 1]?.id);
@@ -654,7 +684,7 @@ function PhotoApp({
   }
   function renderDetail(id?: string) {
     const photo = photos.find((p) => p.id === id);
-    const siblings = photos.filter((p) => p.deleted === photo?.deleted);
+    const siblings = viewerPhotos(photo);
     const index = siblings.findIndex((p) => p.id === id);
     const previous = siblings[index - 1];
     const next = siblings[index + 1];
