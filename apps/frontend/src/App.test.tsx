@@ -130,38 +130,48 @@ describe('photo application interactions', () => {
       await screen.findByRole('button', { name: 'limit.pngを開く' }),
     ).toBeTruthy();
   });
-  it('uploads only valid files and reports save failures', async () => {
+  it('leaves invalid files unsent, preserves the rest, and reports uncertain saves', async () => {
     const user = userEvent.setup();
     await loaded();
     await user.click(button('写真を追加'));
-    await user.click(screen.getByRole('button', { name: /写真を選択する/ }));
-    const input = document.querySelector('input[type=file]');
-    if (!(input instanceof HTMLInputElement)) throw new Error('Missing input');
-    fireEvent.change(input, {
-      target: { files: [new File(['a'], 'new.png', { type: 'image/png' })] },
+    function currentInput() {
+      const input = document.querySelector('input[type=file]');
+      if (!(input instanceof HTMLInputElement))
+        throw new Error('Missing input');
+      return input;
+    }
+    const bad = new File(['a'], 'bad.svg', { type: 'image/svg+xml' });
+    const large = new File(['a'], 'large.png', { type: 'image/png' });
+    Object.defineProperty(large, 'size', { value: 50 * 1024 * 1024 + 1 });
+    const valid = new File(['a'], 'new.png', { type: 'image/png' });
+    fireEvent.change(currentInput(), {
+      target: { files: [bad, large, valid] },
     });
+    expect(
+      await screen.findByText('JPEG・PNG・WebPの静止画像を選んでください'),
+    ).toBeTruthy();
+    expect(api.create).not.toHaveBeenCalled();
+    await user.click(button('未送信を続ける'));
+    expect(
+      await screen.findByText('1枚50MB以下の画像を選んでください'),
+    ).toBeTruthy();
+    expect(api.create).not.toHaveBeenCalled();
+    await user.click(button('未送信を続ける'));
+    expect(api.create).toHaveBeenCalledExactlyOnceWith(valid);
+    await user.click(button('一覧に戻る'));
     expect(
       await screen.findByRole('button', { name: 'new.pngを開く' }),
     ).toBeTruthy();
-    fireEvent.change(input, {
-      target: {
-        files: [new File(['a'], 'bad.svg', { type: 'image/svg+xml' })],
-      },
-    });
-    fireEvent.change(input, {
-      target: {
-        files: [
-          new File([new Uint8Array(50 * 1024 * 1024 + 1)], 'large.png', {
-            type: 'image/png',
-          }),
-        ],
-      },
-    });
-    vi.mocked(api.create).mockRejectedValueOnce(new Error('保存失敗'));
-    fireEvent.change(input, {
+
+    await user.click(button('写真を追加'));
+    vi.mocked(api.create).mockRejectedValueOnce(new Error('保存結果なし'));
+    fireEvent.change(currentInput(), {
       target: { files: [new File(['a'], 'failed.png', { type: 'image/png' })] },
     });
-    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('保存未確認', { exact: true })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '残りを再試行' })).toBeNull();
+    await user.click(button('一覧に戻る'));
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
     expect(
       screen.queryByRole('button', { name: 'failed.pngを開く' }),
     ).toBeNull();

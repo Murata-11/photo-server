@@ -1,5 +1,6 @@
 // Generated from api/openapi.yaml by scripts/generate-mocks.mjs. Do not edit.
 import type { operations } from './api.generated';
+import { HttpResponseError } from './http-response-error';
 type Response<K extends keyof operations> = operations[K] extends {
   responses: { 200: { content: { 'application/json': infer T } } };
 }
@@ -11,12 +12,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     headers: { 'X-Photo-Request': '1', ...init?.headers },
   });
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as {
-      message?: string;
-    } | null;
-    throw new Error(
-      body?.message || '通信に失敗しました。もう一度お試しください。',
-    );
+    const body: unknown = await response.json().catch(() => null);
+    throw new HttpResponseError(response.status, body);
   }
   if (response.status === 204) return undefined as T;
   return response.json();

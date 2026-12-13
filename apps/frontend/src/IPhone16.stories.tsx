@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { App } from './App';
-import { UploadRetryProposal as UploadRetryMock } from './UploadRetryProposal';
 import {
   resetUploadRetryFixture,
   uploadRetryFixtureHandlers,
@@ -78,14 +77,14 @@ export const ViewerScopeProposal: Story = {
 
 export const UploadRetryProposal: Story = {
   name: 'Issue #66：写真の追加結果と再試行',
-  render: () => <UploadRetryMock />,
+  render: () => <App initialUploadOpen enableWishList />,
   beforeEach: resetUploadRetryFixture,
   parameters: {
     msw: { handlers: [...uploadRetryFixtureHandlers, ...handlers] },
     docs: {
       description: {
         story:
-          '架空のA・B・Cを一括で選択し、Bで停止する。Aは保存済み、Bは失敗、Cは未送信。残りを再試行してもAは再送しない。通信断で結果が不明な写真は保存未確認と表示し、自動で再送しない。選択はダイアログを閉じるまで保持する。試作のみ。',
+          '架空のA・B・Cを一括で選択し、Bで停止する。Aは保存済み、Bは失敗、Cは未送信。残りを再試行してもAは再送しない。通信断で結果が不明な写真は保存未確認と表示し、自動で再送しない。選択はダイアログを閉じるまで保持する。',
       },
     },
   },

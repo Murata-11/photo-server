@@ -8,6 +8,7 @@ import './appearance.css';
 import { AppearanceSettings } from './AppearanceSettings';
 import { useAppearance } from './useAppearance';
 import { BulkAlbumDialog } from './BulkAlbumDialog';
+import { PhotoUploadDialog } from './PhotoUploadDialog';
 import { AlbumEditor } from './AlbumEditor';
 import { DeleteAlbumDialog } from './DeleteAlbumDialog';
 import {
@@ -15,7 +16,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ChangeEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -43,7 +43,6 @@ import {
   X,
   LayoutGrid,
   Grid2X2,
-  ImagePlus,
   RotateCcw,
   LoaderCircle,
   ChevronRight,
@@ -134,14 +133,11 @@ function PhotoApp({
     storageUnavailable,
     setValue: setAppearance,
   } = useAppearance();
-  const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-  const formatMessage = 'JPEG・PNG・WebPの静止画像を選んでください';
   const [photos, setPhotos] = useState<Photo[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(''),
     [compact, setCompact] = useState(false),
     [upload, setUpload] = useState(initialUploadOpen),
-    [uploading, setUploading] = useState(false),
     [deletePhoto, setDeletePhoto] = useState<Photo | null>(null),
     [albumModal, setAlbumModal] = useState(false),
     [albumName, setAlbumName] = useState(''),
@@ -159,8 +155,7 @@ function PhotoApp({
     [editingAlbumPhoto, setEditingAlbumPhoto] = useState<Photo | null>(null),
     [albumEditorOpen, setAlbumEditorOpen] = useState(false);
   const navigate = useNavigate(),
-    location = useLocation(),
-    fileInput = useRef<HTMLInputElement>(null);
+    location = useLocation();
   const wishesRegion = useRef<HTMLDivElement>(null);
   const hasWishList = wishListPreview != null || enableWishList;
   const showingWishes = hasWishList && location.pathname === wishNavigation.to;
@@ -329,26 +324,27 @@ function PhotoApp({
       if (location.pathname.startsWith('/photo/')) navigate('/');
     }
   }
-  async function uploadFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
-    if (!files.length) return;
-    setUploading(true);
-    try {
-      for (const file of files) {
-        if (!acceptedTypes.includes(file.type)) throw new Error(formatMessage);
-        if (file.size > 50 * 1024 * 1024)
-          throw new Error('1枚50MB以下の画像を選んでください');
-        const photo = await api.create(file);
-        setPhotos((prev) => [photo, ...prev]);
-      }
-      setUpload(false);
-      navigate('/');
-      toast.success(`${files.length}枚の写真を追加しました`);
-    } catch (e) {
-      toast.error((e as Error).message || '追加に失敗しました');
-    } finally {
-      setUploading(false);
-      event.target.value = '';
+  function dismissUpload({
+    showLibrary,
+    hasUnconfirmed,
+  }: {
+    showLibrary: boolean;
+    hasUnconfirmed: boolean;
+  }) {
+    setUpload(false);
+    if (showLibrary) navigate('/');
+    if (hasUnconfirmed) {
+      void api.list().then(
+        (latest) =>
+          setPhotos((current) => {
+            const ids = new Set(current.map(({ id }) => id));
+            return [...latest.filter(({ id }) => !ids.has(id)), ...current];
+          }),
+        () =>
+          toast.error(
+            '一覧を更新できませんでした。画面を再読み込みして保存結果を確認してください。',
+          ),
+      );
     }
   }
   const active = photos.filter((p) => !p.deleted),
@@ -1268,41 +1264,20 @@ function PhotoApp({
           setNewAlbums(nextAlbums);
         }}
       />
-      <Dialog open={upload} onOpenChange={setUpload}>
-        <DialogContent>
-          <DialogTitle className="dialog-title">思い出を追加</DialogTitle>
-          <DialogDescription className="dialog-description">
-            あなたの一枚が、ふたりの思い出に。
-          </DialogDescription>
-          <button
-            className="upload-dropzone"
-            disabled={uploading}
-            onClick={() => fileInput.current?.click()}
-          >
-            <span className="upload-illustration">
-              {uploading ? (
-                <LoaderCircle className="animate-spin" size={32} />
-              ) : (
-                <ImagePlus size={32} />
-              )}
-            </span>
-            <strong>
-              {uploading ? '写真を追加しています…' : '写真を選択する'}
-            </strong>
-            <span>JPEG・PNG・WebP ／ 1枚50MB・6,000万画素まで</span>
-          </button>
-          <p className="modal-note">
-            追加した写真は、ふたりのライブラリに保存されます。
-          </p>
-        </DialogContent>
-      </Dialog>
-      <input
-        type="file"
-        ref={fileInput}
-        className="hidden"
-        accept={acceptedTypes.join(',')}
-        multiple
-        onChange={uploadFiles}
+      <PhotoUploadDialog
+        open={upload}
+        onDismiss={dismissUpload}
+        onSaved={(photo) =>
+          setPhotos((prev) => [
+            photo,
+            ...prev.filter(({ id }) => id !== photo.id),
+          ])
+        }
+        onComplete={(count) => {
+          setUpload(false);
+          navigate('/');
+          toast.success(`${count}枚の写真を追加しました`);
+        }}
       />
       <Dialog
         open={!!deletePhoto}

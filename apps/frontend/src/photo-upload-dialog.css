@@ -1,98 +1,90 @@
-.upload-proposal {
+.photo-upload {
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
 }
-.upload-proposal-summary {
+.photo-upload-summary {
   margin: 0 0 12px;
   font-size: 16px;
   font-weight: 650;
 }
-.upload-proposal-summary small {
+.photo-upload-summary small {
   margin-top: 5px;
   display: block;
   font-size: 12px;
   font-weight: 500;
   opacity: 0.82;
 }
-.upload-proposal-list {
+.photo-upload-list {
   max-height: min(260px, 28dvh);
   overflow: auto;
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   border-radius: 13px;
 }
-.upload-proposal-list li {
+.photo-upload-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
 }
-.upload-proposal-list li + li {
+.photo-upload-list li + li {
   border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
 }
-.upload-proposal-name {
+.photo-upload-name {
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 13px;
 }
-.upload-proposal-badge {
+.photo-upload-badge {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 5px;
   font-size: 12px;
 }
-.upload-proposal-list li[data-state='saved'] .upload-proposal-badge {
+.photo-upload-list li[data-state='saved'] .photo-upload-badge {
   color: light-dark(#116246, #83dbb8);
 }
-.upload-proposal-list
+.photo-upload-list
   li:is([data-state='failed'], [data-state='unconfirmed'])
-  .upload-proposal-badge {
+  .photo-upload-badge {
   color: light-dark(#9a351e, #ffae9f);
 }
-.upload-proposal-help,
-.upload-proposal-footnote {
+.photo-upload-help,
+.photo-upload-footnote {
   margin-top: 12px;
   font-size: 12px;
   line-height: 1.6;
   opacity: 0.85;
 }
-.upload-proposal-actions {
+.photo-upload-actions {
   margin-top: 15px;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }
-.upload-proposal-actions button {
+.photo-upload-actions button {
   min-height: 44px;
 }
-body:has(.mobile-dark[data-appearance='dark']) .upload-proposal-actions button {
+body:has(.mobile-dark[data-appearance='dark']) .photo-upload-actions button {
   color: #f4f6ff;
   background: #353c4f;
   border: 1px solid #626c83;
 }
 body:has(.mobile-dark[data-appearance='dark'])
-  .upload-proposal-actions
+  .photo-upload-actions
   button:last-child:not(:only-child) {
   color: #122039;
   background: #ccddff;
 }
-.upload-proposal-notice {
-  position: fixed;
-  z-index: 40;
-  top: 75px;
-  right: 15px;
-  display: grid;
-  justify-items: end;
-  gap: 8px;
+
+.photo-upload-file {
+  min-width: 0;
 }
-.upload-proposal-notice p {
-  border-radius: 12px;
-  color: #104d34;
-  background: #dcf7e9;
-  padding: 12px;
-  font-size: 14px;
-  font-weight: 650;
-  box-shadow: 0 2px 12px #0002;
+.photo-upload-reason {
+  margin-top: 3px;
+  font-size: 11px;
+  opacity: 0.88;
+  overflow-wrap: anywhere;
 }
