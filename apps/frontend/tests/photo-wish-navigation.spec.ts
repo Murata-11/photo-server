@@ -21,7 +21,9 @@ for (const width of [1440, 393, 320]) {
       });
       const albums = nav.getByRole('link', { name: 'アルバム' });
       await expect(albums).toBeVisible();
-      await expect(nav.getByRole('button', { name: '作成' })).toBeVisible();
+      await expect(
+        nav.getByRole('button', { name: '作成', exact: true }),
+      ).toHaveCount(0);
       await albums.click();
       await expect(albums).toHaveAttribute('aria-current', 'page');
 
@@ -45,7 +47,7 @@ for (const width of [1440, 393, 320]) {
             return { left: box.left, right: box.right, width: box.width };
           }),
         );
-        expect(controls).toHaveLength(4);
+        expect(controls).toHaveLength(3);
         for (const [index, box] of controls.entries()) {
           expect(box.width).toBeGreaterThanOrEqual(44);
           expect(box.left).toBeGreaterThanOrEqual(0);

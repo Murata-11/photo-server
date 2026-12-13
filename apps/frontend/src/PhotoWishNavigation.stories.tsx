@@ -206,21 +206,12 @@ export const Account: Story = {
 export const BottomNavigationProposal: Story = {
   name: 'Issue #71：下部メニューを3項目にする',
   args: { placement: 'navigation' },
-  render: () => (
-    <div data-bottom-navigation-proposal>
-      <style>
-        {
-          '[data-bottom-navigation-proposal] .mobile-bottom-nav > button.mobile-nav-link { display: none; }'
-        }
-      </style>
-      <App wishListPreview={<WishListPreview embedded />} />
-    </div>
-  ),
+  render: () => <App wishListPreview={<WishListPreview embedded />} />,
   parameters: {
     docs: {
       description: {
         story:
-          'レビュー用。下部は「フォト」「アルバム」「リスト」だけ。アルバム画面の「アルバムを作成」と共通ヘッダーの写真追加・アカウントメニューは残す。',
+          'スマホの下部・PCの左側は「フォト」「アルバム」「リスト」だけ。アルバム画面の「アルバムを作成」と共通ヘッダーの写真追加・アカウントメニューは残す。',
       },
     },
   },
