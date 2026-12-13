@@ -88,3 +88,24 @@ body:has(.mobile-dark[data-appearance='dark'])
   opacity: 0.88;
   overflow-wrap: anywhere;
 }
+
+.photo-upload-destination {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.photo-upload-album .upload-dropzone {
+  min-height: 154px;
+  padding: 12px;
+}
+.photo-upload-list li[data-state='album-added'] .photo-upload-badge {
+  color: light-dark(#116246, #83dbb8);
+}
+.photo-upload-list
+  li:is(
+    [data-state='album-failed'],
+    [data-state='album-missing'],
+    [data-state='album-unconfirmed']
+  )
+  .photo-upload-badge {
+  color: light-dark(#9a351e, #ffae9f);
+}

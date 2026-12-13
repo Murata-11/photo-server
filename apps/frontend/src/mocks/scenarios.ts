@@ -31,6 +31,9 @@ export function resetStore(
       ? []
       : [...new Set(initialPhotos.flatMap((p) => p.albums))];
 }
+export function seedEmptyAlbum(name: string) {
+  albums.push(name);
+}
 export const listPhotos: HttpResponseResolver = async () => {
   if (albumDeletionMode === 'refresh' && albumDeletionCommitted) {
     albumDeletionMode = 'normal';

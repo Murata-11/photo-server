@@ -1,4 +1,8 @@
-import { AlbumAddPrototype } from '../.storybook/album-add-proposal';
+import {
+  albumTarget,
+  albumAddFixtureHandlers,
+  resetAlbumAddFixture,
+} from '../.storybook/album-add-fixture';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { App } from './App';
 import {
@@ -93,28 +97,24 @@ export const UploadRetryProposal: Story = {
 
 export const AlbumAddProposal: Story = {
   name: 'Issue #67：開いているアルバムに写真を追加',
-  render: () => {
-    const scenario = new URLSearchParams(window.location.search).get(
-      'albumAddMock',
-    );
-    return (
-      <AlbumAddPrototype
-        scenario={
-          scenario === 'partial' ||
-          scenario === 'unconfirmed' ||
-          scenario === 'missing' ||
-          scenario === 'created'
-            ? scenario
-            : 'success'
-        }
-      />
-    );
-  },
+  render: () => (
+    <App
+      initialPath={
+        new URLSearchParams(window.location.search).get('albumAddMock') ===
+        'created'
+          ? '/albums'
+          : '/album/' + encodeURIComponent(albumTarget)
+      }
+      enableWishList
+    />
+  ),
+  beforeEach: resetAlbumAddFixture,
   parameters: {
+    msw: { handlers: [...albumAddFixtureHandlers, ...handlers] },
     docs: {
       description: {
         story:
-          '仕様レビュー用のモック。空のアルバムの「写真を追加」から、追加先を確認し、成功後に同じ場所で写真を見られる。フォトへの保存とアルバム所属は区別し、通常のフォト追加では所属がつかない。',
+          '共通Appと架空データで確認。空のアルバムの「写真を追加」から、追加先を確認し、成功後に同じ場所で写真を見られる。フォトへの保存とアルバム所属は区別し、通常のフォト追加では所属がつかない。',
       },
     },
   },
