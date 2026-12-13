@@ -1,6 +1,10 @@
 // Generated from api/openapi.yaml by scripts/generate-mocks.mjs. Do not edit.
 import type { operations } from './api.generated';
-import { HttpResponseError } from './http-response-error';
+import { createPhotoReadClient, jsonResponse } from './photo-read-client';
+const read = createPhotoReadClient({
+  origin: null,
+  fetch: (url, init) => fetch(url, init),
+});
 type Response<K extends keyof operations> = operations[K] extends {
   responses: { 200: { content: { 'application/json': infer T } } };
 }
@@ -11,12 +15,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { 'X-Photo-Request': '1', ...init?.headers },
   });
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null);
-    throw new HttpResponseError(response.status, body);
-  }
-  if (response.status === 204) return undefined as T;
-  return response.json();
+  return jsonResponse<T>(response);
 }
 type JsonRequest<K extends keyof operations> = operations[K] extends {
   requestBody: { content: { 'application/json': infer T } };
@@ -43,8 +42,8 @@ export const api = {
     request<Response<'listWishMemos'>>(
       '/api/wishes/' + encodeURIComponent(id) + '/memos',
     ),
-  list: () => request<Response<'listPhotos'>>('/api/photos'),
-  me: () => request<Response<'getCurrentUser'>>('/api/me'),
+  list: read.listPhotos,
+  me: read.getCurrentUser,
   albums: () => request<Response<'listAlbums'>>('/api/albums'),
   deleteAlbum: (name: string) =>
     request<undefined>('/api/albums', {

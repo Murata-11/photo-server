@@ -48,6 +48,12 @@
 3. [dod-check](dod-check.md)で共通品質を確認します。CIでは生成物を再生成し、コミット済みの内容と比較します。
 4. `pnpm storybook:typecheck` と `pnpm build-storybook` でStorybookを、`pnpm check:api` でOpenAPIの構文・参照を検証します。API規約とmainに対する破壊的変更の影響もレビューします。検証のために公開する必要はありません。
 
+## Webと将来のモバイルで共有する読取経路
+
+`getCurrentUser` と `listPhotos` は同じOpenAPI生成型を使う。読取用と画像用のGETパスも同じ生成コマンドで出力し、共通読取クライアントは接続先と通信処理を呼び出し元から受け取る。既存Webは同一オリジンを明示し、MSWと書き込みはWebアダプター側に維持する。
+
+共有コードはDockerが今も取り込む `apps/frontend/src/lib` に置くが、React・画面・Webモックには依存しない。将来のモバイルの認証・接続先・配置は別判断とし、この変更では本番接続先を決めない。
+
 ## 初期導入の記録
 
 初期整備では、製品APIのレビュー案と画面試作を別に管理しました。当時の試作ではReact/ViteとStorybookを使い、`api/ui-prototype.openapi.json`から試作用の型・クライアント・MSWルートを生成しました。製品APIの実装や技術選定の承認前の段階です。[画面設計用たたき台](ui-prototype.md)に試作の範囲を記録しています。
