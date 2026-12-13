@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { App } from './App';
+import {
+  resetUploadRetryFixture,
+  uploadRetryFixtureHandlers,
+} from '../.storybook/upload-retry-fixture';
 import { handlers } from './mocks/handlers';
 import {
   resetViewerScopeFixture,
@@ -66,6 +70,21 @@ export const ViewerScopeProposal: Story = {
       description: {
         story:
           'アルバム・お気に入りから詳細を開くと、開いた一覧の並びと件数でスワイプ・矢印・左右キーが動作する。閲覧中にお気に入りや所属を変えても開いた順序は維持し、一覧に戻った時に変更を反映する。フォトやゴミ箱の移動には変更なし。',
+      },
+    },
+  },
+};
+
+export const UploadRetryProposal: Story = {
+  name: 'Issue #66：写真の追加結果と再試行',
+  render: () => <App initialUploadOpen enableWishList />,
+  beforeEach: resetUploadRetryFixture,
+  parameters: {
+    msw: { handlers: [...uploadRetryFixtureHandlers, ...handlers] },
+    docs: {
+      description: {
+        story:
+          '架空のA・B・Cを一括で選択し、Bで停止する。Aは保存済み、Bは失敗、Cは未送信。残りを再試行してもAは再送しない。通信断で結果が不明な写真は保存未確認と表示し、自動で再送しない。選択はダイアログを閉じるまで保持する。',
       },
     },
   },

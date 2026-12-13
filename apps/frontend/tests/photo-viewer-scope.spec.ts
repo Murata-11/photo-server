@@ -81,21 +81,32 @@ test.describe('モバイルの写真送り', () => {
 });
 
 test('PCの左右キーで表示順を維持し、元のアルバムへ戻る', async ({ page }) => {
+  // Let the route and its window key listener settle after each rendered image.
+  // This keeps one real keypress per assertion without timing-based sleeps.
+  const press = async (key: 'ArrowLeft' | 'ArrowRight' | 'Escape') => {
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    await page.keyboard.press(key);
+  };
   await openAlbum(page, desktopStory);
   await openTile(page, '001').click();
   await expect(counter(page, '1 / 3')).toBeVisible();
-  await page.keyboard.press('ArrowLeft');
+  await press('ArrowLeft');
   await expect(photoImage(page, '001')).toBeVisible();
-  await page.keyboard.press('ArrowRight');
+  await press('ArrowRight');
   await expect(photoImage(page, '003')).toBeVisible();
   await expect(counter(page, '2 / 3')).toBeVisible();
-  await page.keyboard.press('ArrowRight');
+  await press('ArrowRight');
   await expect(photoImage(page, '006')).toBeVisible();
-  await page.keyboard.press('ArrowRight');
+  await press('ArrowRight');
   await expect(counter(page, '3 / 3')).toBeVisible();
-  await page.keyboard.press('ArrowLeft');
+  await press('ArrowLeft');
   await expect(photoImage(page, '003')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await press('Escape');
   await expect(openTile(page, '001')).toBeVisible();
   await expect(page.locator('.photo-tile')).toHaveCount(3);
 });

@@ -69,7 +69,10 @@ export const createPhoto: HttpResponseResolver = async ({ request }) => {
   } as const;
   if (uploadMode !== 'normal' && uploadMode !== 'saving') {
     const [status, message] = uploadError[uploadMode];
-    return HttpResponse.json({ message }, { status });
+    return HttpResponse.json(
+      { code: 'HTTP_' + status, requestId: crypto.randomUUID(), message },
+      { status },
+    );
   }
   const src = URL.createObjectURL(file);
   const p: Photo = {
