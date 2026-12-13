@@ -14,6 +14,8 @@ test('Storybookには写真とやりたいことリストのプレビューが�
       'pc-デスクトップ--viewer-scope-proposal',
       'pc-デスクトップ--upload-retry-proposal',
       'スマートフォン-iphone-16--upload-retry-proposal',
+      'pc-デスクトップ--album-add-proposal',
+      'スマートフォン-iphone-16--album-add-proposal',
       'スマートフォン-iphone-16--viewer-scope-proposal',
       'やりたいことリスト--desktop',
       'やりたいことリスト--i-phone-16',
