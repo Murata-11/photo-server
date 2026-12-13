@@ -1,0 +1,159 @@
+.issue63-review {
+  min-height: 100dvh;
+}
+.issue63-review .issue63-demo-strip {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  min-height: 62px;
+  display: grid;
+  gap: 6px;
+  padding: 9px 16px;
+  background: #17202c;
+  border-bottom: 1px solid #354359;
+  color: #d8e4f1;
+  font-size: 12px;
+}
+.issue63-demo-strip > div,
+.issue63-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.issue63-pill {
+  color: #c8e9ff;
+  background: #253c56;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.issue63-stats b {
+  color: #f3f8ff;
+  font-variant-numeric: tabular-nums;
+}
+.issue63-review .issue63-app-header {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 46px;
+  padding: 8px 16px;
+}
+.issue63-review .issue63-content {
+  max-width: none;
+  padding: 12px 12px 36px;
+  margin: 0 auto;
+}
+.issue63-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 4px 14px;
+}
+.issue63-heading h1 {
+  font-size: 28px;
+  margin: 0;
+}
+.issue63-heading > span,
+.issue63-placeholder {
+  color: #b6becb;
+  font-size: 12px;
+}
+.issue63-intro {
+  border: 1px solid #29394c;
+  border-radius: 12px;
+  background: #1b2634;
+  padding: 18px;
+  line-height: 1.55;
+}
+.issue63-intro p {
+  margin: 0 0 12px;
+}
+.issue63-intro button,
+.issue63-detail button {
+  border: 0;
+  background: #d6e9fb;
+  color: #182534;
+  border-radius: 7px;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.issue63-review .continuous-photo-grid {
+  margin: 0;
+}
+.issue63-review .upload-period {
+  display: none;
+}
+.issue63-tile {
+  position: relative;
+  overflow: hidden;
+}
+.issue63-tile .photo-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.issue63-tile img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+.issue63-invisible {
+  opacity: 0;
+}
+.issue63-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #252831;
+}
+[data-issue63-status='loading'] .issue63-placeholder {
+  background: #30384a;
+}
+[data-issue63-status='error'] .issue63-placeholder {
+  background: #392b34;
+  color: #ffd0d4;
+}
+.issue63-tile-index {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  background: #171e28ae;
+  color: white;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.issue63-detail {
+  position: fixed;
+  z-index: 50;
+  inset: 70px 12px 12px;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 14px;
+  background: #111113;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 0 0 100vmax #0009;
+}
+.issue63-detail button {
+  justify-self: end;
+}
+.issue63-detail img {
+  width: min(65vh, 100%);
+}
+@media (min-width: 800px) {
+  .issue63-review .issue63-content {
+    max-width: 1100px;
+  }
+}

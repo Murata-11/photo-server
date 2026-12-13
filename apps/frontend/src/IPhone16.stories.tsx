@@ -1,10 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { App } from './App';
+import { handlers } from './mocks/handlers';
+import {
+  PhotoLoadingReview,
+  photoLoadingReviewHandlers,
+} from './mocks/PhotoLoadingReview';
 import { IPhone16Preview } from './IPhone16Preview';
 import { seed } from './mocks/data';
 import { resetStore, albumDeletionFixture } from './mocks/scenarios';
 
 function Preview() {
+  if (new URLSearchParams(window.location.search).has('issue63Review'))
+    return <PhotoLoadingReview />;
   return new URLSearchParams(window.location.search).has('smartphoneCanvas') ? (
     <App />
   ) : (
@@ -16,6 +23,7 @@ const meta = {
   component: Preview,
   parameters: {
     layout: 'fullscreen',
+    msw: { handlers: [...handlers, ...photoLoadingReviewHandlers] },
     controls: { disable: true },
     docs: {
       description: {
