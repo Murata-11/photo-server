@@ -58,9 +58,7 @@ export const Playground: Story = { name: 'PCで操作する' };
 
 export const ViewerScopeProposal: Story = {
   name: 'Issue #65：開いた一覧の写真だけを送る',
-  render: () => (
-    <App initialPath="/albums" previewScopedPhotoViewer enableWishList />
-  ),
+  render: () => <App initialPath="/albums" enableWishList />,
   beforeEach: resetViewerScopeFixture,
   parameters: {
     msw: { handlers: [...handlers, ...viewerScopeFixtureHandlers] },

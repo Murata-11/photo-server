@@ -313,30 +313,57 @@ it('写真詳細の矢印表示を写真移動中は保ち、一覧へ戻った�
 });
 
 it.each([
-  ['/', 18],
-  ['/favorites', 5],
-  ['/album/秋の小旅行', 8],
-] as const)('写真を何枚移動しても元の一覧へ戻る: %s', async (path, count) => {
+  ['/', 18, '青い時間'],
+  ['/favorites', 5, '週末の小旅行'],
+  ['/album/秋の小旅行', 8, '青い時間'],
+] as const)(
+  '写真を何枚移動しても元の一覧へ戻る: %s',
+  async (path, count, third) => {
+    const user = userEvent.setup();
+    render(<App initialPath={path} />);
+    await user.click(
+      await screen.findByRole('button', { name: '湖畔の朝を開く' }),
+    );
+    await screen.findByRole('img', { name: '湖畔の朝' });
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await screen.findByRole('img', { name: third });
+    await user.click(button('戻る'));
+    expect(document.querySelectorAll('.photo-grid > .photo-tile')).toHaveLength(
+      count,
+    );
+    if (path.startsWith('/album/'))
+      expect(screen.getByRole('heading', { name: '秋の小旅行' })).toBeTruthy();
+    if (path === '/favorites')
+      expect(screen.getByRole('heading', { name: 'お気に入り' })).toBeTruthy();
+    await user.click(button('湖畔の朝を開く'));
+    await user.keyboard('{ArrowRight}{Escape}');
+    expect(document.querySelectorAll('.photo-grid > .photo-tile')).toHaveLength(
+      count,
+    );
+  },
+);
+
+it('詳細でお気に入りを外しても、一覧へ戻るまでは開いた順番と件数を保つ', async () => {
   const user = userEvent.setup();
-  render(<App initialPath={path} />);
+  render(<App initialPath="/favorites" />);
   await user.click(
     await screen.findByRole('button', { name: '湖畔の朝を開く' }),
   );
-  await screen.findByRole('img', { name: '湖畔の朝' });
-  await user.keyboard('{ArrowRight}{ArrowRight}');
-  await screen.findByRole('img', { name: '青い時間' });
-  await user.click(button('戻る'));
-  expect(document.querySelectorAll('.photo-grid > .photo-tile')).toHaveLength(
-    count,
+  expect(screen.getByText('1 / 5')).toBeTruthy();
+  await user.click(button('お気に入りを切り替え'));
+  await waitFor(() =>
+    expect(
+      button('お気に入りを切り替え').querySelector('svg')?.getAttribute('fill'),
+    ).toBe('none'),
   );
-  if (path.startsWith('/album/'))
-    expect(screen.getByRole('heading', { name: '秋の小旅行' })).toBeTruthy();
-  if (path === '/favorites')
-    expect(screen.getByRole('heading', { name: 'お気に入り' })).toBeTruthy();
-  await user.click(button('湖畔の朝を開く'));
-  await user.keyboard('{ArrowRight}{Escape}');
+  expect(screen.getByText('1 / 5')).toBeTruthy();
+  await user.keyboard('{ArrowRight}');
+  await screen.findByRole('img', { name: '青い時間' });
+  expect(screen.getByText('2 / 5')).toBeTruthy();
+  await user.click(button('戻る'));
+  expect(screen.queryByRole('button', { name: '湖畔の朝を開く' })).toBeNull();
   expect(document.querySelectorAll('.photo-grid > .photo-tile')).toHaveLength(
-    count,
+    4,
   );
 });
 

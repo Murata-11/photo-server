@@ -65,6 +65,7 @@ import type { components } from './lib/api.generated';
 import { WishListPreview } from './wishes/WishListPreview';
 
 type Photo = components['schemas']['Photo'];
+type PhotoViewerState = { photoOrigin?: string; viewerIds?: string[] };
 
 const navigation = [
   { to: '/', label: 'フォト', icon: Images },
@@ -79,14 +80,12 @@ export function App({
   designPreview = true,
   wishListPreview,
   enableWishList = false,
-  previewScopedPhotoViewer = false,
 }: {
   initialPath?: string;
   initialUploadOpen?: boolean;
   designPreview?: boolean;
   wishListPreview?: ReactNode;
   enableWishList?: boolean;
-  previewScopedPhotoViewer?: boolean;
 }) {
   return (
     <MemoryRouter initialEntries={[initialPath]}>
@@ -95,7 +94,6 @@ export function App({
         designPreview={designPreview}
         wishListPreview={wishListPreview}
         enableWishList={enableWishList}
-        previewScopedPhotoViewer={previewScopedPhotoViewer}
       />
     </MemoryRouter>
   );
@@ -124,13 +122,11 @@ function PhotoApp({
   designPreview,
   wishListPreview,
   enableWishList,
-  previewScopedPhotoViewer,
 }: {
   initialUploadOpen: boolean;
   designPreview: boolean;
   wishListPreview?: ReactNode;
   enableWishList: boolean;
-  previewScopedPhotoViewer: boolean;
 }) {
   const {
     value: appearance,
@@ -214,8 +210,7 @@ function PhotoApp({
     };
   }, [accountOpen]);
   function photoOrigin(deleted = false) {
-    const origin = (location.state as { photoOrigin?: unknown } | null)
-      ?.photoOrigin;
+    const origin = (location.state as PhotoViewerState | null)?.photoOrigin;
     return typeof origin === 'string' &&
       (['/', '/favorites', '/trash', '/albums'].includes(origin) ||
         origin.startsWith('/album/'))
@@ -228,9 +223,9 @@ function PhotoApp({
     const comparable = photos.filter(
       (value) => value.deleted === photo?.deleted,
     );
-    const ids = (location.state as { viewerIds?: string[] } | null)?.viewerIds;
-    if (!previewScopedPhotoViewer || !photo || !ids?.includes(photo.id))
-      return comparable;
+    const ids = (location.state as PhotoViewerState | null)?.viewerIds;
+    if (!photo || !ids?.includes(photo.id)) return comparable;
+    // Preserve the original traversal after favorite or membership changes in detail.
     const byId = new Map(comparable.map((value) => [value.id, value]));
     return ids.flatMap((id) => {
       const value = byId.get(id);
@@ -244,11 +239,9 @@ function PhotoApp({
     const origin = inViewer
       ? photoOrigin(photos.find((photo) => photo.id === id)?.deleted)
       : location.pathname;
-    const viewerIds = previewScopedPhotoViewer
-      ? inViewer
-        ? (location.state as { viewerIds?: string[] } | null)?.viewerIds
-        : list?.map((value) => value.id)
-      : undefined;
+    const viewerIds = inViewer
+      ? (location.state as PhotoViewerState | null)?.viewerIds
+      : list?.map((value) => value.id);
     navigate('/photo/' + id, {
       state: { photoOrigin: origin, viewerIds },
       replace: inViewer,
@@ -388,10 +381,14 @@ function PhotoApp({
       ? [...visible].sort(
           (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
         )
-      : dates.flatMap((date) => visible.filter((photo) => photo.date === date));
+      : visible;
     const scoped =
-      previewScopedPhotoViewer && (isFavorite || album !== undefined)
-        ? displayed
+      isFavorite || album !== undefined
+        ? continuousPhotos
+          ? displayed
+          : dates.flatMap((date) =>
+              visible.filter((photo) => photo.date === date),
+            )
         : undefined;
     const renderPhoto = (photo: Photo) =>
       designPreview ? (
