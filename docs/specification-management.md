@@ -46,7 +46,7 @@
 1. API契約を更新したら、`pnpm generate:ui-api`で型・クライアント・MSWルートを更新します。生成物の変更は生成元へ反映します。
 2. [開発・検証のコマンド](development.md#検証)で、変更に応じてStorybook、実API、認可・CSRF・永続性・バイナリ一致、業務フローを確認します。
 3. [dod-check](dod-check.md)で共通品質を確認します。CIでは生成物を再生成し、コミット済みの内容と比較します。
-4. `pnpm build:review`でStorybookの静的ビルドとOpenAPIの構文・参照を検証します。API規約とmainに対する破壊的変更の影響もレビューします。[レビュー用Pages](review-pages.md)を参照してください。
+4. `pnpm storybook:typecheck` と `pnpm build-storybook` でStorybookを、`pnpm check:api` でOpenAPIの構文・参照を検証します。API規約とmainに対する破壊的変更の影響もレビューします。検証のために公開する必要はありません。
 
 ## 初期導入の記録
 

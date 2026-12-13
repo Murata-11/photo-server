@@ -66,7 +66,7 @@
 Chromiumの準備後、対象の検証を実行します。
 
 1. 現在のシェルで `TEST_DATABASE_URL` にテスト専用DBの接続URLを設定します。設定後、接続先とDDL権限を確認してから `pnpm dod-check` を実行します。
-2. レビュー資料を確認する場合は `pnpm build:review` と `pnpm check:review` を実行します。
+2. Storybookの型・静的ビルドは `pnpm storybook:typecheck` と `pnpm build-storybook`、OpenAPIの構文と参照は `pnpm check:api` で検証します。
 3. StorybookのPC・iPhone向け操作を確認する場合は `pnpm test:ui` を実行します。
 4. 実APIのE2Eは、専用環境で上記の「ビルド済み画面」の設定と手順に従って起動し、`pnpm --filter @photo-server/frontend test:app` を実行します。
 
@@ -92,7 +92,7 @@ iOS Safari実機、実際のTailscale通信、本番バックアップ復元は�
 
 PCプレビューはPC幅のまま画面に合わせて縮小します。両プレビューで写真、詳細、アルバム、アップロード、複数選択、お気に入り、ゴミ箱、外観設定を操作できます。写真は架空のフィクスチャです。外観の選択は同一オリジンのブラウザー内に保存します。
 
-[仕様管理](specification-management.md)で仕様の参照先、[レビュー用Pages](review-pages.md)で静的資料の公開範囲を確認できます。設計は[システム設計](architecture.md)と[DB設計](database-design.md)、運用は[運用手順](operations.md)、開発の進め方は[開発フロー](workflow.md)を参照してください。
+[仕様管理](specification-management.md)で仕様の参照先を確認できます。設計は[システム設計](architecture.md)と[DB設計](database-design.md)、運用は[運用手順](operations.md)、開発の進め方は[開発フロー](workflow.md)を参照してください。
 
 ## DB移行の検証（Issue #21）
 
