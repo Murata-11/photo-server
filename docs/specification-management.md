@@ -9,7 +9,7 @@
 | API契約         | [OpenAPI 3.1.0](../api/openapi.yaml)                                                                             | パス、操作、入力、応答、エラー、認証要求             |
 | 内部設計        | [システム設計](architecture.md)、[ADR](decisions/)                                                               | 構成、認証、保存、判断の理由                         |
 | 権限・承認      | [開発・運用の合意事項](../CONTRACT.md)                                                                           | POとAIの役割、承認が必要な変更                       |
-| IssueとPRの手順 | [開発フロー](workflow.md)                                                                                        | 仕様レビュー、`ready`判定、実装のDraft PR            |
+| IssueとPRの手順 | [開発フロー](workflow.md)                                                                                        | 仕様レビュー、`ready`判定、実装PR                    |
 
 仕様間に矛盾がある場合は、関連する定義と対象コミットを確認してPOに伝えます。
 
