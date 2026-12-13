@@ -122,7 +122,12 @@ export function AlbumAddPrototype({
     view === 'album' ? photos.filter(({ state }) => state === 'added') : photos;
   return (
     <div className="app-shell mobile-dark" data-appearance="light">
-      <Toaster position="bottom-center" richColors />
+      <Toaster
+        position="bottom-center"
+        offset={{ bottom: 96 }}
+        mobileOffset={{ bottom: 96 }}
+        richColors
+      />
       <header className="topbar">
         <button className="brand" onClick={() => setView('library')}>
           <span className="brand-icon">
@@ -242,7 +247,8 @@ export function AlbumAddPrototype({
               </Button>
             </div>
             {showInfo && (
-              <section aria-label="現在の所属">
+              <section aria-label="現在の所属" style={{ padding: '12px 18px' }}>
+                <h2 style={{ fontWeight: 650 }}>アルバム</h2>
                 <p>{detail.state === 'added' ? album : 'アルバムなし'}</p>
               </section>
             )}
