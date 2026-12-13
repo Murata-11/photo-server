@@ -137,12 +137,17 @@ function PhotoApp({
     [loading, setLoading] = useState(true),
     [error, setError] = useState(''),
     [compact, setCompact] = useState(false),
-    [upload, setUpload] = useState(initialUploadOpen),
+    [upload, setUpload] = useState<{ album?: string } | null>(
+      initialUploadOpen ? {} : null,
+    ),
     [deletePhoto, setDeletePhoto] = useState<Photo | null>(null),
     [albumModal, setAlbumModal] = useState(false),
     [albumName, setAlbumName] = useState(''),
     [deletingAlbum, setDeletingAlbum] = useState<string | null>(null),
     [newAlbums, setNewAlbums] = useState<string[]>([]),
+    [pendingAlbumChecks, setPendingAlbumChecks] = useState<ReadonlySet<string>>(
+      new Set(),
+    ),
     [selected, setSelected] = useState<string[]>([]),
     [selectionMode, setSelectionMode] = useState(false),
     [bulkAlbumOpen, setBulkAlbumOpen] = useState(false),
@@ -157,6 +162,8 @@ function PhotoApp({
   const navigate = useNavigate(),
     location = useLocation();
   const wishesRegion = useRef<HTMLDivElement>(null);
+  const albumUploadOpener = useRef<HTMLButtonElement | null>(null);
+  const albumHeading = useRef<HTMLHeadingElement>(null);
   const hasWishList = wishListPreview != null || enableWishList;
   const showingWishes = hasWishList && location.pathname === wishNavigation.to;
   const availableNavigation = hasWishList
@@ -327,25 +334,52 @@ function PhotoApp({
   function dismissUpload({
     showLibrary,
     hasUnconfirmed,
+    albumMissing,
   }: {
     showLibrary: boolean;
     hasUnconfirmed: boolean;
+    albumMissing: boolean;
   }) {
-    setUpload(false);
+    setUpload(null);
     if (showLibrary) navigate('/');
-    if (hasUnconfirmed) {
-      void api.list().then(
-        (latest) =>
-          setPhotos((current) => {
-            const ids = new Set(current.map(({ id }) => id));
-            return [...latest.filter(({ id }) => !ids.has(id)), ...current];
-          }),
-        () =>
-          toast.error(
-            '一覧を更新できませんでした。画面を再読み込みして保存結果を確認してください。',
-          ),
+    else if (albumMissing) navigate('/albums');
+    if (hasUnconfirmed || pendingAlbumChecks.size > 0)
+      refreshUploadedPhotos(pendingAlbumChecks, pendingAlbumChecks.size > 0);
+  }
+  function refreshUploadedPhotos(
+    reconcile: ReadonlySet<string>,
+    scoped: boolean,
+  ) {
+    void api
+      .list()
+      .then((latest) => {
+        if (!Array.isArray(latest)) throw new Error('Invalid photo list');
+        const byId = new Map(latest.map((photo) => [photo.id, photo]));
+        setPhotos((current) => {
+          const ids = new Set(current.map(({ id }) => id));
+          return [
+            ...latest.filter(({ id }) => !ids.has(id)),
+            ...current.map((photo) =>
+              reconcile.has(photo.id) ? (byId.get(photo.id) ?? photo) : photo,
+            ),
+          ];
+        });
+        if (reconcile.size > 0)
+          setPendingAlbumChecks(
+            (previous) =>
+              new Set(
+                [...previous].filter(
+                  (id) => !reconcile.has(id) || !byId.has(id),
+                ),
+              ),
+          );
+      })
+      .catch(() =>
+        toast.error(
+          '一覧を更新できませんでした。画面を再読み込みして結果を確認してください。',
+          scoped ? { toasterId: 'album-upload' } : undefined,
+        ),
       );
-    }
   }
   const active = photos.filter((p) => !p.deleted),
     albumNames = [
@@ -459,7 +493,10 @@ function PhotoApp({
           >
             <div>
               <div className="eyebrow">YOUR SHARED LIBRARY</div>
-              <h1>
+              <h1
+                ref={album ? albumHeading : undefined}
+                tabIndex={album ? -1 : undefined}
+              >
                 {album || title}
                 {isFavorite && <Heart className="heading-heart" size={23} />}
               </h1>
@@ -622,13 +659,25 @@ function PhotoApp({
           <div className="empty-state">
             <Images size={44} />
             <h2>{isTrash ? 'ゴミ箱は空です' : 'まだ写真がありません'}</h2>
-            <p>思い出の一枚から、はじめましょう。</p>
-            {!isTrash && (
-              <Button onClick={() => setUpload(true)}>
-                <Plus size={16} />
-                写真を追加
-              </Button>
-            )}
+            <p>
+              {album && base.length === 0
+                ? 'このアルバムに、最初の一枚を。'
+                : '思い出の一枚から、はじめましょう。'}
+            </p>
+            {!isTrash &&
+              (!album || (base.length === 0 && albumNames.includes(album))) && (
+                <Button
+                  onClick={(event) => {
+                    albumUploadOpener.current = album
+                      ? event.currentTarget
+                      : null;
+                    setUpload(album ? { album } : {});
+                  }}
+                >
+                  <Plus size={16} />
+                  写真を追加
+                </Button>
+              )}
           </div>
         ) : continuousPhotos ? (
           <ContinuousPhotoGrid prioritizeThumbnails={minimalPhotos}>
@@ -841,14 +890,18 @@ function PhotoApp({
             <strong>{photo.location}</strong>
             <p>アルバム</p>
             <div className="album-summary">
-              {!photo.albums.length ? (
+              {pendingAlbumChecks.has(photo.id) ? (
+                <span>
+                  所属を確認できません。画面を再読み込みしてください。
+                </span>
+              ) : !photo.albums.length ? (
                 <span>アルバムなし</span>
               ) : (
                 photo.albums
                   .slice(0, 3)
                   .map((name) => <span key={name}>{name}</span>)
               )}
-              {photo.albums.length > 3 && (
+              {!pendingAlbumChecks.has(photo.id) && photo.albums.length > 3 && (
                 <span>ほか{photo.albums.length - 3}件</span>
               )}
             </div>
@@ -885,6 +938,14 @@ function PhotoApp({
       className={`app-shell${designPreview ? ' mobile-dark' : ''}${designPreview && selectionMode ? ' photo-selection-mode' : ''}${designPreview && location.pathname.startsWith('/photo/') ? ' photo-detail-mode' : ''}`}
     >
       <Toaster position="bottom-center" richColors theme={resolvedAppearance} />
+      <Toaster
+        id="album-upload"
+        position="bottom-center"
+        offset={{ bottom: 96 }}
+        mobileOffset={{ bottom: 96 }}
+        richColors
+        theme={resolvedAppearance}
+      />
       <header className="topbar">
         {designPreview && selectionMode && (
           <div className="selection-count">
@@ -923,7 +984,7 @@ function PhotoApp({
           variant="secondary"
           size="icon"
           aria-label="写真をアップロード"
-          onClick={() => setUpload(true)}
+          onClick={() => setUpload({})}
         >
           <Plus size={23} />
         </Button>
@@ -989,7 +1050,7 @@ function PhotoApp({
           id="library-menu"
           className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}
         >
-          <Button className="upload-button" onClick={() => setUpload(true)}>
+          <Button className="upload-button" onClick={() => setUpload({})}>
             <Plus size={22} />
             写真を追加
           </Button>
@@ -1265,18 +1326,57 @@ function PhotoApp({
         }}
       />
       <PhotoUploadDialog
-        open={upload}
+        open={upload !== null}
+        album={upload?.album}
         onDismiss={dismissUpload}
+        onAlbumUnconfirmed={(id) =>
+          setPendingAlbumChecks((pending) => new Set([...pending, id]))
+        }
+        onAlbumMissing={(name) => {
+          setNewAlbums((albums) => albums.filter((album) => album !== name));
+          setPhotos((current) =>
+            current.map((photo) =>
+              photo.albums.includes(name)
+                ? {
+                    ...photo,
+                    albums: photo.albums.filter((album) => album !== name),
+                  }
+                : photo,
+            ),
+          );
+        }}
+        onCloseAutoFocus={(event) => {
+          const opener = albumUploadOpener.current;
+          albumUploadOpener.current = null;
+          if (!opener) return;
+          if (opener.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          } else if (albumHeading.current) {
+            event.preventDefault();
+            albumHeading.current.focus();
+          }
+        }}
         onSaved={(photo) =>
           setPhotos((prev) => [
             photo,
             ...prev.filter(({ id }) => id !== photo.id),
           ])
         }
-        onComplete={(count) => {
-          setUpload(false);
-          navigate('/');
-          toast.success(`${count}枚の写真を追加しました`);
+        onComplete={(count, addedPhotoIds) => {
+          setUpload(null);
+          if (upload?.album) {
+            refreshUploadedPhotos(new Set(addedPhotoIds), true);
+            toast.success(
+              '「' + upload.album + '」に' + count + '枚追加しました',
+              {
+                toasterId: 'album-upload',
+              },
+            );
+          } else {
+            navigate('/');
+            toast.success(count + '枚の写真を追加しました');
+          }
         }}
       />
       <Dialog
@@ -1339,7 +1439,8 @@ function PhotoApp({
               setAlbumName('');
               navigate('/album/' + encodeURIComponent(name));
               toast.success(
-                'アルバムを作成しました。写真の情報から追加できます。',
+                'アルバムを作成しました。この画面の「写真を追加」から入れられます。',
+                { toasterId: 'album-upload' },
               );
             }}
           >

@@ -1,3 +1,8 @@
+import {
+  albumTarget,
+  albumAddFixtureHandlers,
+  resetAlbumAddFixture,
+} from '../.storybook/album-add-fixture';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { App } from './App';
 import {
@@ -85,6 +90,31 @@ export const UploadRetryProposal: Story = {
       description: {
         story:
           '架空のA・B・Cを一括で選択し、Bで停止する。Aは保存済み、Bは失敗、Cは未送信。残りを再試行してもAは再送しない。通信断で結果が不明な写真は保存未確認と表示し、自動で再送しない。選択はダイアログを閉じるまで保持する。',
+      },
+    },
+  },
+};
+
+export const AlbumAddProposal: Story = {
+  name: 'Issue #67：開いているアルバムに写真を追加',
+  render: () => (
+    <App
+      initialPath={
+        new URLSearchParams(window.location.search).get('albumAddMock') ===
+        'created'
+          ? '/albums'
+          : '/album/' + encodeURIComponent(albumTarget)
+      }
+      enableWishList
+    />
+  ),
+  beforeEach: resetAlbumAddFixture,
+  parameters: {
+    msw: { handlers: [...albumAddFixtureHandlers, ...handlers] },
+    docs: {
+      description: {
+        story:
+          '共通Appと架空データで確認。空のアルバムの「写真を追加」から、追加先を確認し、成功後に同じ場所で写真を見られる。フォトへの保存とアルバム所属は区別し、通常のフォト追加では所属がつかない。',
       },
     },
   },

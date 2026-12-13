@@ -10,15 +10,26 @@ import {
 import { api } from './lib/api';
 import type { components } from './lib/api.generated';
 import { HttpResponseError } from './lib/http-response-error';
+import { addUploadedPhotoToAlbum } from './lib/upload-album';
 import './photo-upload-dialog.css';
 
-type Status = 'waiting' | 'saving' | 'saved' | 'failed' | 'unconfirmed';
+type Status =
+  | 'waiting'
+  | 'saving'
+  | 'saved'
+  | 'failed'
+  | 'unconfirmed'
+  | 'album-added'
+  | 'album-failed'
+  | 'album-unconfirmed'
+  | 'album-missing';
 type Item = {
   name: string;
   index: number;
   status: Status;
   file?: File;
   reason?: string;
+  addedPhotoId?: string;
 };
 type Photo = components['schemas']['Photo'];
 const types = ['image/jpeg', 'image/png', 'image/webp'];
@@ -30,6 +41,10 @@ const labels: Record<Status, string> = {
   saved: '保存済み',
   failed: '失敗',
   unconfirmed: '保存未確認',
+  'album-added': 'アルバムに追加済み',
+  'album-failed': 'フォトのみ保存済み',
+  'album-unconfirmed': 'アルバム追加未確認',
+  'album-missing': 'フォトのみ保存済み',
 };
 const canSend = (item: Item): item is Item & { file: File } =>
   item.file !== undefined &&
@@ -40,14 +55,23 @@ export function PhotoUploadDialog({
   onDismiss,
   onSaved,
   onComplete,
+  album,
+  onAlbumMissing,
+  onAlbumUnconfirmed,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onDismiss: (options: {
     showLibrary: boolean;
     hasUnconfirmed: boolean;
+    albumMissing: boolean;
   }) => void;
   onSaved: (photo: Photo) => void;
-  onComplete: (count: number) => void;
+  onComplete: (count: number, addedPhotoIds: string[]) => void;
+  album?: string;
+  onAlbumMissing: (name: string) => void;
+  onAlbumUnconfirmed: (id: string) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
@@ -55,6 +79,20 @@ export function PhotoUploadDialog({
   const summary = useRef<HTMLParagraphElement>(null);
   const running = useRef(false);
   const saved = items.filter((item) => item.status === 'saved').length;
+  const albumAdded = items.filter(
+    (item) => item.status === 'album-added',
+  ).length;
+  const albumMissing = items.some((item) => item.status === 'album-missing');
+  const albumUnconfirmed = items.some(
+    (item) => item.status === 'album-unconfirmed',
+  );
+  const albumBlocked =
+    albumMissing ||
+    albumUnconfirmed ||
+    items.some((item) => item.status === 'album-failed');
+  const albumStored = items.filter(({ status }) =>
+    status.startsWith('album-'),
+  ).length;
   const failed = items.filter((item) => item.status === 'failed').length;
   const waiting = items.filter((item) => item.status === 'waiting').length;
   const unconfirmed = items.filter(
@@ -74,6 +112,7 @@ export function PhotoUploadDialog({
       status: Status,
       reason?: string,
       retry = false,
+      addedPhotoId?: string,
     ) {
       next[item.index] = {
         index: item.index,
@@ -81,6 +120,7 @@ export function PhotoUploadDialog({
         status,
         reason,
         file: retry ? item.file : undefined,
+        addedPhotoId,
       };
       setItems([...next]);
     }
@@ -104,7 +144,8 @@ export function PhotoUploadDialog({
             typeof photo.id !== 'string' ||
             !photo.id ||
             typeof photo.src !== 'string' ||
-            typeof photo.name !== 'string'
+            typeof photo.name !== 'string' ||
+            (album !== undefined && !Array.isArray(photo.albums))
           ) {
             update(item, 'unconfirmed');
             break;
@@ -124,12 +165,31 @@ export function PhotoUploadDialog({
           } else update(item, 'unconfirmed');
           break;
         }
-        update(item, 'saved');
         onSaved(photo);
+        if (!album) {
+          update(item, 'saved');
+          continue;
+        }
+
+        const result = await addUploadedPhotoToAlbum(photo, album);
+        if ('photo' in result && result.photo) onSaved(result.photo);
+        if (result.kind === 'album-added')
+          update(item, result.kind, undefined, false, result.photo.id);
+        else update(item, result.kind);
+        if (result.kind === 'album-missing') onAlbumMissing(album);
+        if (result.kind === 'album-unconfirmed') onAlbumUnconfirmed(photo.id);
+        if (result.kind !== 'album-added') break;
       }
-      if (next.every((item) => item.status === 'saved')) {
+      if (
+        next.every((item) => item.status === (album ? 'album-added' : 'saved'))
+      ) {
         setItems([]);
-        onComplete(next.length);
+        onComplete(
+          next.length,
+          next.flatMap(({ addedPhotoId }) =>
+            addedPhotoId ? [addedPhotoId] : [],
+          ),
+        );
       } else {
         window.requestAnimationFrame(() =>
           summary.current?.focus({ preventScroll: true }),
@@ -158,17 +218,34 @@ export function PhotoUploadDialog({
   function dismiss(showLibrary: boolean) {
     if (running.current) return;
     setItems([]);
-    onDismiss({ showLibrary, hasUnconfirmed: unconfirmed > 0 });
+    onDismiss({ showLibrary, hasUnconfirmed: unconfirmed > 0, albumMissing });
   }
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && dismiss(false)}>
-      <DialogContent className="photo-upload" closeDisabled={busy}>
-        <DialogTitle className="dialog-title">思い出を追加</DialogTitle>
+      <DialogContent
+        className={album ? 'photo-upload photo-upload-album' : 'photo-upload'}
+        closeDisabled={busy}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <DialogTitle className="dialog-title">
+          {album ? 'アルバムに写真を追加' : '思い出を追加'}
+        </DialogTitle>
         <DialogDescription className="dialog-description">
-          {items.length
-            ? '写真ごとの保存結果を確認できます。'
-            : 'あなたの一枚が、ふたりの思い出に。'}
+          {album ? (
+            <>
+              <span className="photo-upload-destination">
+                追加先：<strong>「{album}」</strong>
+              </span>
+              <span className="photo-upload-destination">
+                選んだ写真はフォトにも保存されます。
+              </span>
+            </>
+          ) : items.length ? (
+            '写真ごとの保存結果を確認できます。'
+          ) : (
+            'あなたの一枚が、ふたりの思い出に。'
+          )}
         </DialogDescription>
         {!items.length ? (
           <>
@@ -183,9 +260,11 @@ export function PhotoUploadDialog({
               <strong>写真を選択する</strong>
               <span>JPEG・PNG・WebP ／ 1枚50MB・6,000万画素まで</span>
             </button>
-            <p className="modal-note">
-              追加した写真は、ふたりのライブラリに保存されます。
-            </p>
+            {!album && (
+              <p className="modal-note">
+                追加した写真は、ふたりのライブラリに保存されます。
+              </p>
+            )}
           </>
         ) : (
           <>
@@ -197,13 +276,27 @@ export function PhotoUploadDialog({
             >
               {busy
                 ? '写真を追加しています…'
-                : unconfirmed
-                  ? '保存結果を確認してください'
-                  : waiting || sendsFailed
-                    ? '写真の追加が途中で止まりました'
-                    : '追加できなかった写真があります'}
+                : albumMissing
+                  ? '追加先のアルバムが見つかりません'
+                  : albumUnconfirmed
+                    ? 'アルバムへの追加結果を確認してください'
+                    : albumBlocked
+                      ? 'アルバムに追加できなかった写真があります'
+                      : unconfirmed
+                        ? '保存結果を確認してください'
+                        : waiting || sendsFailed
+                          ? '写真の追加が途中で止まりました'
+                          : '追加できなかった写真があります'}
               <small>
-                保存済み {saved}枚・失敗 {failed}枚・未送信 {waiting}枚
+                {album
+                  ? 'アルバムに追加 ' +
+                    albumAdded +
+                    '枚・フォトに保存 ' +
+                    albumStored +
+                    '枚'
+                  : '保存済み ' + saved + '枚'}
+                {(!album || failed > 0) && '・失敗 ' + failed + '枚'}
+                {(!album || waiting > 0) && '・未送信 ' + waiting + '枚'}
                 {unconfirmed ? `・保存未確認 ${unconfirmed}枚` : ''}
               </small>
             </p>
@@ -213,11 +306,11 @@ export function PhotoUploadDialog({
             >
               {items.map(({ name, index, status, reason }) => {
                 const Icon =
-                  status === 'saved'
+                  status === 'saved' || status === 'album-added'
                     ? CheckCircle2
-                    : status === 'failed' || status === 'unconfirmed'
-                      ? AlertCircle
-                      : Clock3;
+                    : status === 'waiting' || status === 'saving'
+                      ? Clock3
+                      : AlertCircle;
                 return (
                   <li key={index} data-state={status}>
                     <div className="photo-upload-file">
@@ -237,34 +330,57 @@ export function PhotoUploadDialog({
             {!busy && (
               <>
                 <p className="photo-upload-help">
-                  {unconfirmed
-                    ? '保存未確認の写真は再送しません。重複を防ぐため、一覧で保存されたか確認してください。'
-                    : sendsFailed
-                      ? '保存済みの写真はそのままです。残りだけを再試行できます。'
-                      : waiting
-                        ? '選び直しが必要な写真を除いて、未送信の写真を追加できます。'
-                        : '保存済みの写真はそのままです。追加できなかった写真は選び直してください。'}
+                  {albumMissing
+                    ? '保存した写真はフォトにあります。別のアルバムには追加しません。'
+                    : albumUnconfirmed
+                      ? '写真はフォトに保存済みです。再送はしません。フォトで写真を開き、写真の情報に表示される所属を確認してください。'
+                      : albumBlocked
+                        ? '写真は再送しません。フォトで写真を開き、「アルバムに追加・解除」から追加できます。'
+                        : unconfirmed
+                          ? '保存未確認の写真は再送しません。重複を防ぐため、一覧で保存されたか確認してください。'
+                          : sendsFailed
+                            ? '保存済みの写真はそのままです。残りだけを再試行できます。'
+                            : waiting
+                              ? '選び直しが必要な写真を除いて、未送信の写真を追加できます。'
+                              : '保存済みの写真はそのままです。追加できなかった写真は選び直してください。'}
+                  {albumBlocked &&
+                    waiting > 0 &&
+                    '未送信の写真は選び直してください。'}
                 </p>
                 <div className="photo-upload-actions">
-                  <Button variant="outline" onClick={() => dismiss(true)}>
-                    一覧に戻る
+                  <Button variant="outline" onClick={() => dismiss(!album)}>
+                    {albumMissing
+                      ? 'アルバム一覧へ'
+                      : album
+                        ? 'このアルバムに戻る'
+                        : '一覧に戻る'}
                   </Button>
-                  {items.some(canSend) ? (
-                    <Button onClick={() => void send(items)}>
-                      {unconfirmed
-                        ? '未確認を除いて続ける'
-                        : sendsFailed
-                          ? '残りを再試行'
-                          : '未送信を続ける'}
+                  {album && (albumBlocked || unconfirmed > 0) && (
+                    <Button
+                      variant={albumBlocked ? 'default' : 'outline'}
+                      onClick={() => dismiss(true)}
+                    >
+                      フォトで確認
                     </Button>
-                  ) : (
-                    !saved &&
-                    !unconfirmed && (
-                      <Button onClick={() => input.current?.click()}>
-                        別の写真を選ぶ
-                      </Button>
-                    )
                   )}
+                  {!albumBlocked &&
+                    (items.some(canSend) ? (
+                      <Button onClick={() => void send(items)}>
+                        {unconfirmed
+                          ? '未確認を除いて続ける'
+                          : sendsFailed
+                            ? '残りを再試行'
+                            : '未送信を続ける'}
+                      </Button>
+                    ) : (
+                      !saved &&
+                      !albumStored &&
+                      !unconfirmed && (
+                        <Button onClick={() => input.current?.click()}>
+                          別の写真を選ぶ
+                        </Button>
+                      )
+                    ))}
                 </div>
                 <p className="photo-upload-footnote">
                   閉じると残りの選択は解除されます。
