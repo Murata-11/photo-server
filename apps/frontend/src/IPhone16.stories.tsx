@@ -2,6 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { App } from './App';
 import { handlers } from './mocks/handlers';
 import {
+  resetViewerScopeFixture,
+  viewerScopeFixtureHandlers,
+} from '../.storybook/viewer-scope-fixture';
+import {
   photoLoadingBenchmarkFixture,
   photoLoadingFixtureHandlers,
 } from '../.storybook/photo-loading-fixture';
@@ -51,3 +55,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Playground: Story = { name: 'iPhone 16で操作する' };
+
+export const ViewerScopeProposal: Story = {
+  name: 'Issue #65：開いた一覧の写真だけを送る',
+  render: () => <App initialPath="/albums" enableWishList />,
+  beforeEach: resetViewerScopeFixture,
+  parameters: {
+    msw: { handlers: [...handlers, ...viewerScopeFixtureHandlers] },
+    docs: {
+      description: {
+        story:
+          'アルバム・お気に入りから詳細を開くと、開いた一覧の並びと件数でスワイプ・矢印・左右キーが動作する。閲覧中にお気に入りや所属を変えても開いた順序は維持し、一覧に戻った時に変更を反映する。フォトやゴミ箱の移動には変更なし。',
+      },
+    },
+  },
+};

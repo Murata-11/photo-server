@@ -11,6 +11,8 @@ test('Storybookには写真とやりたいことリストのプレビューが�
     [
       id,
       'pc-デスクトップ--playground',
+      'pc-デスクトップ--viewer-scope-proposal',
+      'スマートフォン-iphone-16--viewer-scope-proposal',
       'やりたいことリスト--desktop',
       'やりたいことリスト--i-phone-16',
       'やりたいことリスト--empty',
