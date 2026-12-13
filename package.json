@@ -19,8 +19,7 @@
     "storybook": "pnpm --filter @photo-server/frontend run storybook",
     "storybook:typecheck": "pnpm --filter @photo-server/frontend run storybook:typecheck",
     "build-storybook": "pnpm --filter @photo-server/frontend run build-storybook",
-    "build:review": "pnpm run storybook:typecheck && pnpm run build-storybook && node scripts/build-review.mjs",
-    "check:review": "node --test scripts/review-pages.test.mjs",
+    "check:api": "node scripts/check-openapi.mjs",
     "generate:ui-api": "openapi-typescript api/openapi.yaml -o apps/frontend/src/lib/api.generated.ts && node scripts/generate-mocks.mjs",
     "test:ui": "pnpm --filter @photo-server/frontend run test:e2e"
   },
@@ -34,7 +33,6 @@
     "knip": "5.88.1",
     "openapi-typescript": "7.13.0",
     "prettier": "3.9.10",
-    "swagger-ui-dist": "5.34.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
     "vitest": "4.1.12"

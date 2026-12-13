@@ -43,8 +43,10 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm run dod-check
-      - name: Check generated API files
+      - run: pnpm run storybook:typecheck
+      - name: Validate OpenAPI and generated API files
         run: |
+          pnpm run check:api
           pnpm run generate:ui-api
           git diff --exit-code -- apps/frontend/src/lib apps/frontend/src/mocks/handlers.ts
       - name: Install test browser
