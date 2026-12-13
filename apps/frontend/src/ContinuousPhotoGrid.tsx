@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ThumbnailViewport } from './ThumbnailViewport';
 
 function uploadPeriod(value: string) {
   const start = new Date(value);
@@ -18,7 +19,13 @@ function uploadPeriod(value: string) {
 }
 
 /** A continuous grid; the upper visible row determines the upload week in UTC. */
-export function ContinuousPhotoGrid({ children }: { children: ReactNode }) {
+export function ContinuousPhotoGrid({
+  children,
+  prioritizeThumbnails = false,
+}: {
+  children: ReactNode;
+  prioritizeThumbnails?: boolean;
+}) {
   const grid = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState('');
   useEffect(() => {
@@ -61,7 +68,9 @@ export function ContinuousPhotoGrid({ children }: { children: ReactNode }) {
         {period}
       </div>
       <div ref={grid} className="photo-grid continuous-photo-grid">
-        {children}
+        <ThumbnailViewport enabled={prioritizeThumbnails}>
+          {children}
+        </ThumbnailViewport>
       </div>
     </>
   );

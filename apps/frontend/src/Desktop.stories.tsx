@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { App } from './App';
+import { handlers } from './mocks/handlers';
+import {
+  photoLoadingBenchmarkFixture,
+  photoLoadingFixtureHandlers,
+} from '../.storybook/photo-loading-fixture';
 import { DesktopPreview } from './DesktopPreview';
 import { seed } from './mocks/data';
 import { resetStore, albumDeletionFixture } from './mocks/scenarios';
@@ -16,6 +21,7 @@ const meta = {
   component: Preview,
   parameters: {
     layout: 'fullscreen',
+    msw: { handlers: [...handlers, ...photoLoadingFixtureHandlers] },
     controls: { disable: true },
     docs: {
       description: {
@@ -25,6 +31,10 @@ const meta = {
     },
   },
   beforeEach: () => {
+    if (new URLSearchParams(window.location.search).has('issue63Benchmark')) {
+      resetStore('normal', photoLoadingBenchmarkFixture());
+      return;
+    }
     resetStore(
       'normal',
       seed.map((photo, index) => ({
