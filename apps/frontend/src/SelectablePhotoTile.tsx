@@ -1,5 +1,9 @@
-import { useEffect, useRef } from 'react';
-import { Check, Heart } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Heart, ImageOff, Images } from 'lucide-react';
+import {
+  useThumbnailViewport,
+  type ThumbnailPriority,
+} from './ThumbnailViewport';
 import type { components } from './lib/api.generated';
 type Photo = components['schemas']['Photo'];
 
@@ -22,6 +26,25 @@ export function SelectablePhotoTile({
   onKeyboardSelect: () => void;
   onPointerStart: () => void;
 }) {
+  const tile = useRef<HTMLDivElement>(null);
+  const register = useThumbnailViewport();
+  const [request, setRequest] = useState<{
+    src: string;
+    priority: ThumbnailPriority;
+  }>();
+  const [result, setResult] = useState<{
+    src: string;
+    status: 'loaded' | 'error';
+  }>();
+  const active = request?.src === photo.src ? request : undefined;
+  const status = result?.src === photo.src ? result.status : 'pending';
+  useEffect(() => {
+    if (!register || !tile.current || active) return;
+    return register(tile.current, (priority) =>
+      setRequest({ src: photo.src, priority }),
+    );
+  }, [active, photo.src, register]);
+
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const origin = useRef<{ x: number; y: number } | null>(null);
   function cancel() {
@@ -32,8 +55,10 @@ export function SelectablePhotoTile({
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <div
+      ref={tile}
       className={`photo-tile ${selected ? 'selected' : ''}`}
       data-uploaded-at={photo.createdAt}
+      data-thumbnail-state={register ? status : undefined}
     >
       <button
         className="photo-open"
@@ -77,12 +102,48 @@ export function SelectablePhotoTile({
         }}
         onClick={selecting ? onToggle : onOpen}
       >
-        <img
-          loading="lazy"
-          draggable={false}
-          src={photo.src}
-          alt={photo.name}
-        />
+        {!register ? (
+          <img
+            loading="lazy"
+            draggable={false}
+            src={photo.src}
+            alt={photo.name}
+          />
+        ) : (
+          <>
+            <img
+              key={photo.src}
+              className={
+                status === 'loaded' ? undefined : 'photo-thumbnail-pending'
+              }
+              loading={active?.priority === 'native' ? 'lazy' : 'eager'}
+              fetchPriority={
+                active?.priority === 'native' ? undefined : active?.priority
+              }
+              draggable={false}
+              src={status === 'error' ? undefined : active?.src}
+              alt={photo.name}
+              onLoad={() => {
+                if (active) setResult({ src: active.src, status: 'loaded' });
+              }}
+              onError={() => {
+                if (active) setResult({ src: active.src, status: 'error' });
+              }}
+            />
+            {status !== 'loaded' && (
+              <span className="photo-thumbnail-placeholder" aria-hidden="true">
+                {status === 'error' ? (
+                  <>
+                    <ImageOff size={18} />
+                    <span>読み込めません</span>
+                  </>
+                ) : (
+                  <Images size={18} />
+                )}
+              </span>
+            )}
+          </>
+        )}
         <span className="tile-shade" />
         <span className="tile-name">{photo.name}</span>
       </button>

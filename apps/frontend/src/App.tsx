@@ -172,6 +172,16 @@ function PhotoApp({
     window.scrollTo(0, 0);
     wishesRegion.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [showingWishes]);
+  const photoListScrollTop = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (location.pathname.startsWith('/photo/')) return;
+    const top = photoListScrollTop.current;
+    photoListScrollTop.current = null;
+    if (location.pathname === '/' && top !== null && top !== window.scrollY) {
+      window.scrollTo(0, top);
+    }
+  }, [location.pathname]);
+
   const ignoredPhotoClick = useRef<string | null>(null);
   const detailArrows = useRef(false);
   const accountMenu = useRef<HTMLDivElement>(null);
@@ -212,6 +222,7 @@ function PhotoApp({
   function openPhoto(id: string | undefined) {
     if (!id) return;
     const inViewer = location.pathname.startsWith('/photo/');
+    if (location.pathname === '/') photoListScrollTop.current = window.scrollY;
     const origin = inViewer
       ? photoOrigin(photos.find((photo) => photo.id === id)?.deleted)
       : location.pathname;
@@ -595,7 +606,7 @@ function PhotoApp({
             )}
           </div>
         ) : continuousPhotos ? (
-          <ContinuousPhotoGrid>
+          <ContinuousPhotoGrid prioritizeThumbnails={minimalPhotos}>
             {[...visible]
               .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
               .map(renderPhoto)}

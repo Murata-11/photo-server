@@ -104,6 +104,20 @@
   aspect-ratio: 1;
   background: #232326;
 }
+.mobile-dark .photo-thumbnail-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  color: inherit;
+  font-size: 12px;
+  pointer-events: none;
+}
+.mobile-dark .photo-thumbnail-pending {
+  opacity: 0;
+}
 .mobile-dark .photo-select {
   opacity: 0;
 }
