@@ -1214,17 +1214,6 @@ function PhotoApp({
               <span>{label}</span>
             </NavLink>
           ))}
-          {designPreview && (
-            <button
-              className="mobile-nav-link"
-              onClick={() => setAlbumModal(true)}
-            >
-              <span className="mobile-nav-icon">
-                <Plus size={22} />
-              </span>
-              <span>作成</span>
-            </button>
-          )}
         </nav>
       )}
       {designPreview && selectionMode && (

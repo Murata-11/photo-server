@@ -88,24 +88,28 @@ test('スマホでリストの末尾を見ても上下のナビが残る', async
   expect(row.y + row.height).toBeLessThan(nav.y);
 });
 
-test('リスト表示中も写真アップロードとアルバム作成を開ける', async ({
+test('リストから写真追加を開け、アルバム作成はアルバム画面に残る', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto(storyUrl);
   const list = page.getByRole('link', { name: 'リスト', exact: true });
   await list.click();
-  for (const [trigger, title] of [
-    ['写真をアップロード', '思い出を追加'],
-    ['作成', '新しいアルバム'],
-  ]) {
-    await page.getByRole('button', { name: trigger, exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: title });
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(list).toHaveAttribute('aria-current', 'page');
-  }
+  await page
+    .getByRole('button', { name: '写真をアップロード', exact: true })
+    .click();
+  const upload = page.getByRole('dialog', { name: '思い出を追加' });
+  await expect(upload).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(upload).toHaveCount(0);
+  await expect(list).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'アルバム', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'アルバムを作成', exact: true })
+    .click();
+  await expect(
+    page.getByRole('dialog', { name: '新しいアルバム' }),
+  ).toBeVisible();
 });
 
 test('アカウントメニューで外観を変えるとリストにも反映される', async ({
