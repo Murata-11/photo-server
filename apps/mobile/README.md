@@ -17,12 +17,12 @@ build はAndroid・iOS向けにHermesのバンドルを書き出します。APK�
 
 ## home-pcでAndroidの開発用APKを動かす
 
-JDK 17、Android SDK（platform 37、build-tools 37.0.0、NDK 27.1.12297006、CMake 3.30.5）とx86_64のAndroidエミュレーターを使用します。Windowsではパスが長くなりやすいため、短いパスのクリーンな作業コピーで固定ロックによるインストールを行います。生成される `android/` やAPKはコミット・配布しません。
+JDK 17、Android SDK（platform 37、build-tools 37.0.0、NDK 27.1.12297006、CMake 3.30.5）とx86_64のAndroidエミュレーターを使用します。WindowsではAndroidのC++ビルドがパス長制限に達するため、ユーザーのホーム直下などの短いパスにクリーンな作業コピーを用意します。依存の実体を短いパス（`.v`）に置き、ロックは固定したまま復元します。生成される `android/` やAPKはコミット・配布しません。
 
 Windows PowerShellで、作業コピーのルートから実行します。
 
 ```powershell
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --virtual-store-dir=.v --config.virtual-store-dir-max-length=40
 Set-Location apps/mobile
 pnpm exec expo prebuild --platform android --no-install
 Set-Location android
