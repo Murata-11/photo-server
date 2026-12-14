@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "ひより 開発用",
+    "slug": "hiyori-dev-only",
+    "scheme": "hiyori-development",
+    "version": "0.0.1",
+    "jsEngine": "hermes",
+    "orientation": "portrait",
+    "android": { "package": "local.hiyori.development" },
+    "ios": {
+      "bundleIdentifier": "local.hiyori.development",
+      "supportsTablet": false
+    },
+    "updates": { "enabled": false },
+    "plugins": ["expo-router"]
+  }
+}
