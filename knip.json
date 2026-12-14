@@ -37,6 +37,11 @@
         "scripts/*.mjs"
       ],
       "project": ["src/**/*.ts", "scripts/*.mjs"]
+    },
+    "apps/mobile": {
+      "entry": ["src/index.ts", "src/app/**/*.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"],
+      "ignoreDependencies": ["@react-native/metro-config"]
     }
   },
   "ignoreIssues": {

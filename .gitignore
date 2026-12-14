@@ -10,3 +10,6 @@ work/
 **/test-results/
 **/playwright-report/
 *.tsbuildinfo
+
+# Short, local pnpm virtual store for the Android development build.
+/.v/
